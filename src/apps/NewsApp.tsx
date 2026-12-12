@@ -8,6 +8,7 @@ import { ArticleReader } from '../components/news/ArticleReader';
 import { useDeviceStore } from '../store/useDeviceStore';
 import { useSidebarStore } from '../store/useSidebarStore';
 import { useTranslation } from '../i18n';
+import { fetchServerNews } from '../lib/serverNews';
 
 export type NewsSectionId = 'all' | 'lainnya';
 
@@ -88,11 +89,34 @@ export const NewsApp: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<NewsCategoryFilter>('ALL');
   const [selectedArticle, setSelectedArticle] = useState<NewsArticle | null>(null);
+  const [serverArticles, setServerArticles] = useState<NewsArticle[]>([]);
 
-  const rawArticles: NewsArticle[] =
-    siteConfig?.studioArticles?.length
+  // Keep the app in sync with articles published from Telegram.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const articles = await fetchServerNews();
+      if (!cancelled) setServerArticles(articles);
+    };
+    void load();
+    const interval = window.setInterval(load, 30000);
+    const handleFocus = () => void load();
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, []);
+
+  const rawArticles = useMemo<NewsArticle[]>(() => {
+    const fallback = siteConfig?.studioArticles?.length
       ? siteConfig.studioArticles
       : siteConfig?.news?.articles || [];
+    if (!serverArticles.length) return fallback;
+    const serverIds = new Set(serverArticles.map((article) => article.id));
+    return [...serverArticles, ...fallback.filter((article) => !serverIds.has(article.id))];
+  }, [serverArticles]);
 
   // Determine active section from URL hash or sidebar store
   const activeSection: NewsSectionId = useMemo(() => {

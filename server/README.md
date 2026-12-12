@@ -1,28 +1,29 @@
-# WhatsApp Notification Bot
+# Telegram Notification Bot
 
-Server kecil tanpa dependency untuk menerima perintah admin lewat **WhatsApp Cloud API (Meta)** dan menyajikan notifikasi ke website.
+Server kecil tanpa dependency untuk menerima perintah admin lewat **bot Telegram** dan menyajikan notifikasi serta berita ke website.
 
 Alur:
 
 ```
-Admin WhatsApp  →  Meta webhook  →  server/index.mjs  →  server/data/notifications.json
-                                                              ↓
-                                              GET /api/notifications
-                                                              ↓
-                                             Frontend (VITE_NOTIFICATIONS_API)
+Admin Telegram  →  Bot API (long polling)  →  server/index.mjs  →  server/data/notifications.json
+                                                                        ↓
+                                                        GET /api/notifications
+                                                                        ↓
+                                                       Frontend (VITE_NOTIFICATIONS_API)
 ```
 
-## 1. Siapkan WhatsApp Cloud API
+Bot memakai **long polling**, jadi tidak perlu URL HTTPS publik atau tunnel hanya untuk menerima perintah.
 
-1. Buat aplikasi di [Meta for Developers](https://developers.facebook.com/), tambahkan produk **WhatsApp**.
-2. Catat **Phone Number ID**, buat **Permanent Access Token**, dan catat **App Secret**.
-3. Tentukan **Verify Token** sendiri (string acak panjang).
+## 1. Buat bot Telegram
+
+1. Buka [@BotFather](https://t.me/BotFather) di Telegram, kirim `/newbot`.
+2. Ikuti instruksinya, lalu simpan **token** bot.
 
 ## 2. Konfigurasi
 
 ```bash
 cp server/env.example server/.env
-# lalu isi semua nilai di server/.env
+# isi TELEGRAM_BOT_TOKEN di server/.env
 ```
 
 Jalankan server:
@@ -31,36 +32,90 @@ Jalankan server:
 npm run server
 ```
 
-Webhook Meta membutuhkan URL **HTTPS publik**. Untuk pengembangan lokal gunakan tunnel, misalnya:
+> `PORT` default-nya `8787`. Jangan memakai `5173`/`5174` karena port itu dipakai Vite.
+
+Kirim `/id` ke bot Anda untuk mendapatkan **ID Telegram** (hanya untuk melihat ID). Masukkan ID itu ke `ADMIN_TELEGRAM_IDS` di `server/.env`, lalu jalankan ulang server:
 
 ```bash
-ngrok http 8787
+npm run server
 ```
 
-Lalu di App Dashboard Meta → WhatsApp → Configuration:
+Beberapa admin bisa dipisahkan dengan koma:
 
-- Callback URL: `https://<domain-anda>/webhooks/whatsapp`
-- Verify token: sama dengan `WHATSAPP_VERIFY_TOKEN`
-- Subscribe ke field **messages**
+```
+ADMIN_TELEGRAM_IDS=123456789,987654321
+```
 
 ## 3. Hubungkan frontend
 
 Tambahkan ke `.env` root proyek, lalu build ulang:
 
 ```
-VITE_NOTIFICATIONS_API=https://<domain-anda>
+VITE_NOTIFICATIONS_API=https://<domain-server-anda>
 ```
 
-Jika variabel ini kosong, website tetap memakai notifikasi lokal dan tombol **Kelola** di aplikasi tetap muncul. Jika diisi, daftar notifikasi diambil dari server dan pengelolaan dilakukan lewat WhatsApp.
+> Isi dengan URL **server bot**, bukan URL frontend Netlify. Untuk pengembangan lokal cukup `http://localhost:8787`; alamat `localhost` tidak bisa diakses pengunjung website yang sudah online.
 
-## Perintah WhatsApp
+Jika variabel ini kosong, website tetap memakai notifikasi lokal dan tombol **Kelola** di aplikasi tetap muncul. Jika diisi, daftar notifikasi diambil dari server dan pengelolaan dilakukan lewat bot Telegram.
 
-Kirim dari nomor yang terdaftar di `ADMIN_WHATSAPP_NUMBERS`:
+Server tetap perlu bisa diakses browser (untuk `GET /api/notifications`), tetapi bot sendiri tidak membutuhkan webhook publik.
+
+## 4. Deploy server bot (Jalur A)
+
+Website tetap di Netlify/Vercel, sedangkan `server/index.mjs` dijalankan di host yang mendukung **proses Node terus-menerus + disk persisten**. Repo ini sudah menyertakan `Dockerfile` untuk itu.
+
+Host yang cocok: **Railway**, **Render**, **Fly.io**, atau VPS sendiri. Netlify/Vercel **tidak** cocok untuk server ini karena serverless (tidak ada proses long polling dan filesystem tidak persisten).
+
+### Railway (paling cepat)
+
+1. [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo** → pilih repo ini.
+2. Railway mendeteksi `Dockerfile` di root otomatis. Jika tidak, set **Builder: Dockerfile**.
+3. Tab **Variables**, tambahkan:
+
+   ```
+   TELEGRAM_BOT_TOKEN=123456789:token-dari-BotFather
+   ADMIN_TELEGRAM_IDS=123456789
+   ```
+
+   Jangan set `PORT` — Railway mengisinya sendiri dan server sudah membacanya.
+
+4. Tab **Volumes** → **Add Volume** → mount path **`/data`**. Ini wajib: tanpa volume, notifikasi dan berita hilang setiap redeploy.
+5. **Settings → Networking → Generate Domain**, salin URL-nya (mis. `https://bot-anda.up.railway.app`).
+6. Buka `https://bot-anda.up.railway.app/health` → harus muncul `{"ok":true,"telegram":true}`.
+
+### Render / Fly.io / VPS
+
+- **Render**: New → Web Service → Docker. Catatan: disk persisten hanya tersedia di paket berbayar; di free tier data hilang saat restart.
+- **Fly.io**: `fly launch --dockerfile Dockerfile`, lalu `fly volumes create botdata --size 1` dan mount ke `/data` di `fly.toml`.
+- **VPS**: `docker build -t rasfalz-bot . && docker run -d --restart unless-stopped -p 8787:8787 -v botdata:/data --env-file server/.env rasfalz-bot`, lalu pasang reverse proxy HTTPS (Caddy/Nginx).
+
+### Hal yang sering bikin gagal
+
+- **Hanya boleh satu instance bot berjalan.** Dua proses polling memicu `Conflict: terminated by other getUpdates request`. Matikan server lokal (`npm run server`) setelah versi online hidup.
+- **Volume harus di-mount ke `/data`.** Image sudah mengarahkan `NOTIFICATIONS_FILE=/data/notifications.json` dan `NEWS_FILE=/data/news.json`.
+- **Volume baru mulai kosong.** Notifikasi/berita yang dulu dibuat di lokal tidak ikut pindah; kirim ulang lewat bot.
+- **HTTPS wajib.** Browser memblokir `http://` dari situs `https://`. Semua host di atas memberi HTTPS otomatis.
+
+## 5. Deploy website
+
+Di Netlify/Vercel, set environment variable berikut ke URL server bot, lalu **redeploy** (variabel `VITE_*` ditanam saat build, jadi restart saja tidak cukup):
+
+```
+VITE_NOTIFICATIONS_API=https://bot-anda.up.railway.app
+VITE_CONTENT_API=https://bot-anda.up.railway.app
+```
+
+`VITE_CONTENT_API` opsional — jika kosong, aplikasi Berita memakai `VITE_NOTIFICATIONS_API`.
+
+## Perintah Telegram
+
+Kirim dari akun yang terdaftar di `ADMIN_TELEGRAM_IDS`.
+
+### Notifikasi
 
 ```
 pengumuman: Judul | Pesan
 promo: Judul | Pesan
-berita: Judul | Pesan
 ```
 
 Tujuan aplikasi opsional (id aplikasi, mis. `shop`, `portfolio`, `news`):
@@ -69,17 +124,42 @@ Tujuan aplikasi opsional (id aplikasi, mis. `shop`, `portfolio`, `news`):
 promo: Diskon 20% | Aset terbatas | shop
 ```
 
-Perintah lain:
+### Berita aplikasi Berita
+
+```
+berita: Judul Berita | Deskripsi | Kategori
+ubah berita: ID | Judul Berita | Deskripsi | Kategori
+daftar berita
+hapus berita <id>
+```
+
+Kategori yang didukung: `PENGUMUMAN`, `DESIGN`, `PROMOSI`, `STUDIO`, `SYSTEM`, `AUDIO`. Nama Indonesia juga diterima (`pengumuman`, `desain`, `promosi`, `sistem`).
+
+Contoh:
+
+```
+berita: Rilis Sistem V2.0 | Antarmuka baru resmi tersedia. | Studio
+ubah berita: news-abc123 | Rilis Sistem V2.1 | Perbaikan performa. | Design
+```
+
+Berita yang ditambahkan lewat bot disimpan di `server/data/news.json` dan disajikan lewat `GET /api/news`. Aplikasi Berita mengambil data ini otomatis.
+
+### Lainnya
 
 ```
 daftar        # 5 notifikasi terakhir
 hapus <id>    # hapus notifikasi
+id            # lihat ID Telegram Anda
 bantuan       # panduan format
 ```
 
+Perintah dengan garis miring juga didukung, mis. `/daftar` dan `/hapus <id>`.
+
+Jika bot dipakai di grup, matikan **Group Privacy** lewat BotFather agar bot dapat membaca perintah, atau kirim perintah lewat chat pribadi dengan bot.
+
 ## Keamanan
 
-- Hanya nomor di `ADMIN_WHATSAPP_NUMBERS` yang diproses.
-- Jika `META_APP_SECRET` diisi, signature `X-Hub-Signature-256` diverifikasi.
+- Hanya user ID di `ADMIN_TELEGRAM_IDS` yang dapat menambah atau menghapus notifikasi.
+- Pengguna lain yang mengirim pesan pribadi hanya menerima ID Telegram-nya sendiri.
 - Endpoint publik hanya menyediakan **GET**; tidak ada penulisan tanpa autentikasi.
 - Jangan commit `server/.env` maupun `server/data/notifications.json`.

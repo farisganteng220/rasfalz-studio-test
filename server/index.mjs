@@ -1,5 +1,4 @@
 import { createServer } from 'node:http';
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
   readFileSync,
   writeFileSync,
@@ -36,45 +35,65 @@ function loadEnvFile(path) {
 loadEnvFile(resolve(__dirname, '.env'));
 
 const PORT = Number(process.env.PORT || 8787);
-const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || '';
-const APP_SECRET = process.env.META_APP_SECRET || '';
-const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN || '';
-const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
-const GRAPH_VERSION = process.env.WHATSAPP_API_VERSION || 'v22.0';
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const API_BASE = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(
+  /\/+$/,
+  ''
+);
 const DATA_FILE = process.env.NOTIFICATIONS_FILE
   ? resolve(process.env.NOTIFICATIONS_FILE)
   : resolve(__dirname, 'data/notifications.json');
+const NEWS_FILE = process.env.NEWS_FILE
+  ? resolve(process.env.NEWS_FILE)
+  : resolve(__dirname, 'data/news.json');
 
-const ADMIN_NUMBERS = (process.env.ADMIN_WHATSAPP_NUMBERS || '')
+const ADMIN_IDS = (process.env.ADMIN_TELEGRAM_IDS || '')
   .split(',')
-  .map((number) => number.replace(/\D/g, ''))
+  .map((id) => id.trim())
   .filter(Boolean);
 
-const CATEGORY_ALIASES = {
+const NOTIFICATION_CATEGORY_ALIASES = {
   pengumuman: 'announcement',
   announcement: 'announcement',
   promo: 'promo',
   promosi: 'promo',
   promotion: 'promo',
-  berita: 'news',
-  news: 'news',
 };
 
-const SEEN_MESSAGE_IDS = new Set();
-const MAX_SEEN_IDS = 500;
+const NEWS_CATEGORY_ALIASES = {
+  pengumuman: 'PENGUMUMAN',
+  announcement: 'PENGUMUMAN',
+  desain: 'DESIGN',
+  design: 'DESIGN',
+  promosi: 'PROMOSI',
+  promo: 'PROMOSI',
+  promotion: 'PROMOSI',
+  studio: 'STUDIO',
+  sistem: 'SYSTEM',
+  system: 'SYSTEM',
+  audio: 'AUDIO',
+};
+
+const NEWS_CATEGORIES = 'PENGUMUMAN, DESIGN, PROMOSI, STUDIO, SYSTEM, AUDIO';
 
 const HELP_TEXT = [
-  'Format perintah:',
+  'Notifikasi:',
   'pengumuman: Judul | Pesan',
   'promo: Judul | Pesan',
-  'berita: Judul | Pesan',
-  '',
   'Tambahkan "| appId" di akhir untuk membuka aplikasi tertentu, mis:',
   'promo: Diskon 20% | Aset terbatas | shop',
+  '',
+  'Berita aplikasi Berita:',
+  'berita: Judul | Deskripsi | Kategori',
+  'ubah berita: ID | Judul | Deskripsi | Kategori',
+  'daftar berita',
+  'hapus berita <id>',
+  `Kategori: ${NEWS_CATEGORIES}`,
   '',
   'Perintah lain:',
   'daftar  — lihat notifikasi terakhir',
   'hapus <id> — hapus notifikasi',
+  'id — lihat ID Telegram Anda',
   'bantuan — tampilkan panduan ini',
 ].join('\n');
 
@@ -120,23 +139,163 @@ function createNotification({ category, title, message, appId }) {
   return notification;
 }
 
+function readNews() {
+  try {
+    if (!existsSync(NEWS_FILE)) return [];
+    const parsed = JSON.parse(readFileSync(NEWS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error('[news] failed to read store:', error.message);
+    return [];
+  }
+}
+
+function writeNews(articles) {
+  mkdirSync(dirname(NEWS_FILE), { recursive: true });
+  const tmp = `${NEWS_FILE}.tmp`;
+  writeFileSync(tmp, JSON.stringify(articles, null, 2), 'utf8');
+  renameSync(tmp, NEWS_FILE);
+}
+
+function sortNews(articles) {
+  return [...articles].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}
+
+function formatNewsDate(date = new Date()) {
+  return date
+    .toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+    .toUpperCase();
+}
+
+function newsReadTime(excerpt) {
+  const words = excerpt.trim().split(/\s+/).filter(Boolean).length;
+  return `${Math.max(1, Math.ceil(words / 200))} MIN READ`;
+}
+
+function createNews({ title, excerpt, category }) {
+  const articles = readNews();
+  const now = new Date();
+  const article = {
+    id: `news-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    title,
+    excerpt,
+    category,
+    date: formatNewsDate(now),
+    readTime: newsReadTime(excerpt),
+    coverImage: '',
+    bentoType: 'square-1x1',
+    isFresh: true,
+    content: excerpt,
+    createdAt: now.toISOString(),
+  };
+  writeNews(sortNews([article, ...articles]));
+  return article;
+}
+
+function updateNews(id, { title, excerpt, category }) {
+  const articles = readNews();
+  const index = articles.findIndex((article) => article.id === id);
+  if (index === -1) return null;
+  const updated = {
+    ...articles[index],
+    title,
+    excerpt,
+    category,
+    readTime: newsReadTime(excerpt),
+    content: excerpt,
+    updatedAt: new Date().toISOString(),
+  };
+  const next = [...articles];
+  next[index] = updated;
+  writeNews(sortNews(next));
+  return updated;
+}
+
 /* ------------------------------------------------------------------ */
-/* WhatsApp helpers                                                    */
+/* Telegram helpers                                                    */
 /* ------------------------------------------------------------------ */
+
+async function callTelegram(method, payload) {
+  const response = await fetch(`${API_BASE}/bot${BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok) {
+    throw new Error(data.description || `HTTP ${response.status}`);
+  }
+  return data.result;
+}
+
+async function sendTelegramReply(chatId, body) {
+  if (!BOT_TOKEN) return;
+  try {
+    await callTelegram('sendMessage', {
+      chat_id: chatId,
+      text: body,
+      disable_web_page_preview: true,
+    });
+  } catch (error) {
+    console.error('[telegram] reply failed:', error.message);
+  }
+}
+
+/** Accept "daftar", "/daftar", and "/daftar@MyBot". */
+function normalizeCommand(text) {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('/')) return trimmed;
+  const withoutSlash = trimmed.slice(1);
+  const match = withoutSlash.match(/^(\S+)([\s\S]*)$/);
+  if (!match) return '';
+  const command = match[1].split('@')[0];
+  return `${command}${match[2]}`;
+}
 
 function parseCommand(text) {
-  const trimmed = text.trim();
+  const trimmed = normalizeCommand(text);
   const lower = trimmed.toLowerCase();
 
-  if (/^(bantuan|help)$/.test(lower)) return { type: 'help' };
+  if (/^(bantuan|help|start)$/.test(lower)) return { type: 'help' };
   if (/^(daftar|list)$/.test(lower)) return { type: 'list' };
+  if (/^daftar\s+berita$/i.test(lower)) return { type: 'news_list' };
+  if (/^id$/.test(lower)) return { type: 'id' };
+
+  const deleteNewsMatch = trimmed.match(/^hapus\s+berita\s+(\S+)/i);
+  if (deleteNewsMatch) return { type: 'news_delete', id: deleteNewsMatch[1] };
 
   const deleteMatch = trimmed.match(/^hapus\s+(\S+)/i);
   if (deleteMatch) return { type: 'delete', id: deleteMatch[1] };
 
-  const publishMatch = trimmed.match(/^([a-zA-Z]+)\s*[:\-]\s*([\s\S]+)$/);
+  const updateNewsMatch = trimmed.match(/^(?:ubah|edit)\s+berita\s*[:-]?\s*([\s\S]+)$/i);
+  if (updateNewsMatch) {
+    const [id, title, excerpt, categoryRaw] = updateNewsMatch[1]
+      .split('|')
+      .map((part) => part.trim());
+    const category = NEWS_CATEGORY_ALIASES[String(categoryRaw || '').toLowerCase()];
+    if (id && title && excerpt && category) {
+      return { type: 'news_update', id, title, excerpt, category };
+    }
+    return { type: 'news_invalid_update' };
+  }
+
+  const newsMatch = trimmed.match(/^berita\b\s*[:-]?\s*([\s\S]+)$/i);
+  if (newsMatch) {
+    const [title, excerpt, categoryRaw] = newsMatch[1]
+      .split('|')
+      .map((part) => part.trim());
+    const category = NEWS_CATEGORY_ALIASES[String(categoryRaw || '').toLowerCase()];
+    if (title && excerpt && category) {
+      return { type: 'news_publish', title, excerpt, category };
+    }
+    return { type: 'news_invalid_publish' };
+  }
+
+  const publishMatch = trimmed.match(/^([a-zA-Z]+)\s*[:-]\s*([\s\S]+)$/);
   if (publishMatch) {
-    const category = CATEGORY_ALIASES[publishMatch[1].toLowerCase()];
+    const category = NOTIFICATION_CATEGORY_ALIASES[publishMatch[1].toLowerCase()];
     if (category) {
       const [title, message, appId] = publishMatch[2]
         .split('|')
@@ -150,59 +309,16 @@ function parseCommand(text) {
   return { type: 'unknown' };
 }
 
-function collectIncomingMessages(payload) {
-  const messages = [];
-  for (const entry of payload.entry || []) {
-    for (const change of entry.changes || []) {
-      const value = change.value || {};
-      for (const message of value.messages || []) {
-        if (message.type !== 'text' || !message.text?.body) continue;
-        messages.push({
-          id: message.id,
-          from: String(message.from || '').replace(/\D/g, ''),
-          text: message.text.body,
-        });
-      }
-    }
-  }
-  return messages;
-}
+async function handleAdminMessage({ chatId, userId, text }) {
+  const command = parseCommand(text);
 
-async function sendWhatsAppReply(to, body) {
-  if (!WHATSAPP_TOKEN || !PHONE_NUMBER_ID) {
-    console.warn('[whatsapp] reply skipped: WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID not set');
+  if (command.type === 'id') {
+    await sendTelegramReply(chatId, `ID Telegram Anda: ${userId}`);
     return;
   }
-  try {
-    const response = await fetch(
-      `https://graph.facebook.com/${GRAPH_VERSION}/${PHONE_NUMBER_ID}/messages`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${WHATSAPP_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to,
-          type: 'text',
-          text: { body },
-        }),
-      }
-    );
-    if (!response.ok) {
-      console.error('[whatsapp] reply failed:', response.status, await response.text());
-    }
-  } catch (error) {
-    console.error('[whatsapp] reply error:', error.message);
-  }
-}
-
-async function handleAdminMessage(message) {
-  const command = parseCommand(message.text);
 
   if (command.type === 'help' || command.type === 'unknown') {
-    await sendWhatsAppReply(message.from, HELP_TEXT);
+    await sendTelegramReply(chatId, HELP_TEXT);
     return;
   }
 
@@ -213,7 +329,67 @@ async function handleAdminMessage(message) {
           .map((item) => `• [${item.category}] ${item.title} (${item.id})`)
           .join('\n')
       : 'Belum ada notifikasi.';
-    await sendWhatsAppReply(message.from, body);
+    await sendTelegramReply(chatId, body);
+    return;
+  }
+
+  if (command.type === 'news_list') {
+    const articles = sortNews(readNews()).slice(0, 5);
+    const body = articles.length
+      ? articles
+          .map((item) => `• [${item.category}] ${item.title} (${item.id})`)
+          .join('\n')
+      : 'Belum ada berita di aplikasi Berita.';
+    await sendTelegramReply(chatId, body);
+    return;
+  }
+
+  if (command.type === 'news_publish') {
+    const article = createNews(command);
+    await sendTelegramReply(
+      chatId,
+      `Berita tersimpan di aplikasi Berita.\n[${article.category}] ${article.title}\nID: ${article.id}`
+    );
+    return;
+  }
+
+  if (command.type === 'news_update') {
+    const article = updateNews(command.id, command);
+    if (!article) {
+      await sendTelegramReply(chatId, `Berita ${command.id} tidak ditemukan.`);
+      return;
+    }
+    await sendTelegramReply(
+      chatId,
+      `Berita diperbarui.\n[${article.category}] ${article.title}\nID: ${article.id}`
+    );
+    return;
+  }
+
+  if (command.type === 'news_delete') {
+    const articles = readNews();
+    if (!articles.some((item) => item.id === command.id)) {
+      await sendTelegramReply(chatId, `Berita ${command.id} tidak ditemukan.`);
+      return;
+    }
+    writeNews(articles.filter((item) => item.id !== command.id));
+    await sendTelegramReply(chatId, `Berita ${command.id} dihapus.`);
+    return;
+  }
+
+  if (command.type === 'news_invalid_publish') {
+    await sendTelegramReply(
+      chatId,
+      `Format: berita: Judul | Deskripsi | Kategori\nKategori: ${NEWS_CATEGORIES}`
+    );
+    return;
+  }
+
+  if (command.type === 'news_invalid_update') {
+    await sendTelegramReply(
+      chatId,
+      `Format: ubah berita: ID | Judul | Deskripsi | Kategori\nKategori: ${NEWS_CATEGORIES}`
+    );
     return;
   }
 
@@ -221,20 +397,86 @@ async function handleAdminMessage(message) {
     const notifications = readNotifications();
     const exists = notifications.some((item) => item.id === command.id);
     if (!exists) {
-      await sendWhatsAppReply(message.from, `Notifikasi ${command.id} tidak ditemukan.`);
+      await sendTelegramReply(chatId, `Notifikasi ${command.id} tidak ditemukan.`);
       return;
     }
     writeNotifications(notifications.filter((item) => item.id !== command.id));
-    await sendWhatsAppReply(message.from, `Notifikasi ${command.id} dihapus.`);
+    await sendTelegramReply(chatId, `Notifikasi ${command.id} dihapus.`);
     return;
   }
 
   if (command.type === 'publish') {
     const notification = createNotification(command);
-    await sendWhatsAppReply(
-      message.from,
+    await sendTelegramReply(
+      chatId,
       `Tersimpan: [${notification.category}] ${notification.title}\nID: ${notification.id}`
     );
+  }
+}
+
+async function handleUpdate(update) {
+  const message = update.message;
+  if (!message?.text) return;
+
+  const chatId = message.chat?.id;
+  const userId = String(message.from?.id ?? '');
+  if (chatId === undefined) return;
+
+  const command = parseCommand(message.text);
+
+  // /id is safe for anyone and helps the owner find their numeric ID.
+  if (command.type === 'id') {
+    await sendTelegramReply(chatId, `ID Telegram Anda: ${userId}`);
+    return;
+  }
+
+  if (!ADMIN_IDS.includes(userId)) {
+    console.warn(`[telegram] ignored message from non-admin ${userId}`);
+    if (message.chat?.type === 'private') {
+      await sendTelegramReply(
+        chatId,
+        `Akses ditolak. ID Telegram Anda: ${userId}\nMinta pemilik bot menambahkan ID ini ke ADMIN_TELEGRAM_IDS.`
+      );
+    }
+    return;
+  }
+
+  try {
+    await handleAdminMessage({ chatId, userId, text: message.text });
+  } catch (error) {
+    console.error('[telegram] handler error:', error.message);
+    await sendTelegramReply(chatId, 'Gagal memproses perintah. Coba lagi.');
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Telegram long polling                                               */
+/* ------------------------------------------------------------------ */
+
+let updateOffset = 0;
+let pollingStopped = false;
+
+function delay(ms) {
+  return new Promise((resolveDelay) => setTimeout(resolveDelay, ms));
+}
+
+async function pollTelegram() {
+  console.log('[telegram] bot started (long polling)');
+  while (!pollingStopped) {
+    try {
+      const updates = await callTelegram('getUpdates', {
+        offset: updateOffset,
+        timeout: 30,
+        allowed_updates: ['message'],
+      });
+      for (const update of updates) {
+        updateOffset = update.update_id + 1;
+        await handleUpdate(update);
+      }
+    } catch (error) {
+      console.error('[telegram] polling error:', error.message);
+      await delay(5000);
+    }
   }
 }
 
@@ -254,41 +496,11 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function verifySignature(rawBody, signatureHeader) {
-  if (!APP_SECRET) return true;
-  if (!signatureHeader) return false;
-  const expected = `sha256=${createHmac('sha256', APP_SECRET).update(rawBody).digest('hex')}`;
-  const received = Buffer.from(signatureHeader, 'utf8');
-  const expectedBuffer = Buffer.from(expected, 'utf8');
-  return (
-    received.length === expectedBuffer.length &&
-    timingSafeEqual(received, expectedBuffer)
-  );
-}
-
-function readBody(req) {
-  return new Promise((resolveBody, rejectBody) => {
-    const chunks = [];
-    let size = 0;
-    req.on('data', (chunk) => {
-      size += chunk.length;
-      if (size > 2 * 1024 * 1024) {
-        rejectBody(new Error('payload too large'));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on('end', () => resolveBody(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', rejectBody);
-  });
-}
-
 /* ------------------------------------------------------------------ */
 /* Server                                                              */
 /* ------------------------------------------------------------------ */
 
-const server = createServer(async (req, res) => {
+const server = createServer((req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
   if (req.method === 'OPTIONS') {
@@ -299,7 +511,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/health') {
-    sendJson(res, 200, { ok: true });
+    sendJson(res, 200, { ok: true, telegram: Boolean(BOT_TOKEN) });
     return;
   }
 
@@ -309,67 +521,10 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  if (url.pathname === '/webhooks/whatsapp') {
-    if (req.method === 'GET') {
-      const mode = url.searchParams.get('hub.mode');
-      const token = url.searchParams.get('hub.verify_token');
-      const challenge = url.searchParams.get('hub.challenge');
-      if (mode === 'subscribe' && VERIFY_TOKEN && token === VERIFY_TOKEN) {
-        res.writeHead(200, { 'Content-Type': 'text/plain' });
-        res.end(challenge || '');
-      } else {
-        res.writeHead(403);
-        res.end('Forbidden');
-      }
-      return;
-    }
-
-    if (req.method === 'POST') {
-      let rawBody = '';
-      try {
-        rawBody = await readBody(req);
-      } catch (error) {
-        sendJson(res, 413, { error: error.message });
-        return;
-      }
-
-      if (!verifySignature(rawBody, req.headers['x-hub-signature-256'])) {
-        sendJson(res, 401, { error: 'invalid signature' });
-        return;
-      }
-
-      let payload;
-      try {
-        payload = JSON.parse(rawBody);
-      } catch {
-        sendJson(res, 400, { error: 'invalid json' });
-        return;
-      }
-
-      // Always acknowledge quickly so Meta does not retry.
-      sendJson(res, 200, { received: true });
-
-      const incoming = collectIncomingMessages(payload);
-      for (const message of incoming) {
-        if (SEEN_MESSAGE_IDS.has(message.id)) continue;
-        SEEN_MESSAGE_IDS.add(message.id);
-        if (SEEN_MESSAGE_IDS.size > MAX_SEEN_IDS) {
-          SEEN_MESSAGE_IDS.delete(SEEN_MESSAGE_IDS.values().next().value);
-        }
-
-        if (!ADMIN_NUMBERS.includes(message.from)) {
-          console.warn(`[whatsapp] ignored message from non-admin ${message.from}`);
-          continue;
-        }
-        try {
-          await handleAdminMessage(message);
-        } catch (error) {
-          console.error('[whatsapp] handler error:', error.message);
-          await sendWhatsAppReply(message.from, 'Gagal memproses perintah. Coba lagi.');
-        }
-      }
-      return;
-    }
+  if (req.method === 'GET' && url.pathname === '/api/news') {
+    res.setHeader('Cache-Control', 'no-store');
+    sendJson(res, 200, sortNews(readNews()));
+    return;
   }
 
   sendJson(res, 404, { error: 'not found' });
@@ -378,7 +533,21 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`[server] listening on http://localhost:${PORT}`);
   console.log(`[server] notifications file: ${DATA_FILE}`);
-  if (!VERIFY_TOKEN) console.warn('[server] WHATSAPP_VERIFY_TOKEN is not set');
-  if (!ADMIN_NUMBERS.length) console.warn('[server] ADMIN_WHATSAPP_NUMBERS is empty – messages will be ignored');
-  if (!APP_SECRET) console.warn('[server] META_APP_SECRET is not set – webhook signatures are not verified');
+  console.log(`[server] news file: ${NEWS_FILE}`);
+  if (!BOT_TOKEN) {
+    console.warn('[server] TELEGRAM_BOT_TOKEN is not set – bot polling is disabled');
+  }
+  if (!ADMIN_IDS.length) {
+    console.warn('[server] ADMIN_TELEGRAM_IDS is empty – messages will be ignored');
+  }
+  if (BOT_TOKEN) void pollTelegram();
 });
+
+function shutdown() {
+  pollingStopped = true;
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

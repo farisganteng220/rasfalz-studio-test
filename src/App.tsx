@@ -484,7 +484,7 @@ export const App: React.FC = () => {
     return setupDeviceTelemetry();
   }, []);
 
-  // Load shared notifications (WhatsApp bot) when an API is configured.
+  // Load shared notifications (Telegram bot) when an API is configured.
   useEffect(() => {
     void hydrateNotifications();
   }, [hydrateNotifications]);
