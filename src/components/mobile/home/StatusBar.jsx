@@ -31,7 +31,7 @@ export const StatusBar = () => {
       role="banner"
       onClick={handleClickStatusBar}
       aria-label={t('status_bar.tap_quick_settings')}
-      className="w-full max-w-[420px] mx-auto flex items-center justify-end px-7 min-[390px]:px-8 pt-[max(env(safe-area-inset-top,0px),8px)] pb-0.5 select-none z-30 shrink-0 text-[#121312]/90 dark:text-white/90 cursor-pointer hover:opacity-100 active:opacity-75 transition-opacity"
+      className="w-full max-w-[420px] mx-auto flex items-center justify-end px-7 min-[390px]:px-8 pt-2 pb-0.5 select-none z-30 shrink-0 text-[#121312]/90 dark:text-white/90 cursor-pointer hover:opacity-100 active:opacity-75 transition-opacity"
     >
       {/* Sinyal Seluler, Wifi, dan Persentase Baterai Ringkas di Kanan Atas */}
       <div className="flex items-center gap-2">

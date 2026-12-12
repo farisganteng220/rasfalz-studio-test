@@ -29,6 +29,7 @@ export const MobileAppDrawer: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const touchStartY = useRef<number | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Close helper
   const handleClose = () => {
@@ -85,8 +86,9 @@ export const MobileAppDrawer: React.FC = () => {
     const touchEndY = e.changedTouches[0].clientY;
     const deltaY = touchEndY - touchStartY.current;
 
-    // If swipe down > 50px from upper portion or drag handle, close
-    if (deltaY > 50) {
+    // Close only when the list is at the top, so scrolling never closes it.
+    const atTop = scrollRef.current ? scrollRef.current.scrollTop <= 4 : true;
+    if (deltaY > 60 && atTop) {
       handleClose();
     }
     touchStartY.current = null;
@@ -151,7 +153,7 @@ export const MobileAppDrawer: React.FC = () => {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onClick={(e) => e.stopPropagation()}
-            className="relative z-10 w-full max-h-[88vh] flex flex-col rounded-t-[15px] md:rounded-t-[15px] overflow-hidden border-t border-black/[0.08] dark:border-white/[0.08] shadow-[0_-20px_48px_rgba(0,0,0,0.4)]"
+            className="relative z-10 w-full max-h-[88dvh] flex flex-col rounded-t-[15px] md:rounded-t-[15px] overflow-hidden border-t border-black/[0.08] dark:border-white/[0.08] shadow-[0_-20px_48px_rgba(0,0,0,0.4)]"
             style={{
               backgroundColor: 'var(--drawer-bg-fallback)',
               backgroundImage: 'none',
@@ -181,6 +183,7 @@ export const MobileAppDrawer: React.FC = () => {
 
             {/* Scrollable Content Area */}
             <div
+              ref={scrollRef}
               className="flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-10 space-y-6 scrollbar-none"
               style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}
             >

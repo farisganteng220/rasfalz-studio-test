@@ -163,10 +163,7 @@ export const QuickSettings = () => {
             transition={{ type: 'spring', stiffness: 260, damping: 28 }}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative z-10 w-full max-h-[96dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-b-[22px] bg-[#F7F7F8] dark:bg-[#111312] text-[#121312] dark:text-[#EEF1EE] px-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-4 shadow-[0_18px_50px_rgba(0,0,0,0.18)] flex flex-col gap-2.5 font-sans no-scrollbar transition-colors duration-200"
-            style={{
-              paddingTop: 'max(env(safe-area-inset-top, 0px), 16px)',
-            }}
+            className="relative z-10 w-full max-h-[96dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-b-[22px] bg-[#F7F7F8] dark:bg-[#111312] text-[#121312] dark:text-[#EEF1EE] px-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-[max(env(safe-area-inset-bottom,0px),16px)] shadow-[0_18px_50px_rgba(0,0,0,0.18)] flex flex-col gap-2.5 font-sans no-scrollbar transition-colors duration-200"
           >
             {/* 1. STATUS HEADER (Jam besar + Tanggal + Ikon Status) */}
             <div data-qs-drag className="w-full flex items-center justify-between pt-1 pb-1 px-1">

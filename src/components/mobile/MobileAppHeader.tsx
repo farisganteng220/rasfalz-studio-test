@@ -71,12 +71,11 @@ export const MobileAppHeader: React.FC<MobileAppHeaderProps> = ({
     <header
       role="banner"
       aria-label={`${title} Header Navigation`}
-      className={`mobile-app-header-container w-full sticky top-0 z-40 select-none backdrop-blur-xl border-b transition-all duration-200 ${
+      className={`mobile-app-header-container w-full sticky top-0 z-40 select-none backdrop-blur-xl border-b pt-2 transition-all duration-200 ${
         hasElevation
           ? 'bg-white/90 dark:bg-[#121214]/90 border-black/[0.08] dark:border-white/[0.10] shadow-[0_4px_16px_-10px_rgba(0,0,0,0.35)]'
           : 'bg-white/80 dark:bg-[#121214]/80 border-black/[0.05] dark:border-white/[0.06]'
       } ${className}`.trim()}
-      style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 8px)' }}
     >
       <div className="w-full h-[48px] px-2 flex items-center justify-between gap-2 max-w-[430px] mx-auto">
         {/* Kiri: kembali */}
