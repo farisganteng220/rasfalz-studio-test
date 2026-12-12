@@ -95,7 +95,7 @@ export const AppDrawerDock = ({ onOpenApp }) => {
               className="flex flex-col items-center gap-1.5 group outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D2D] rounded-[20px] cursor-pointer"
             >
               {/* Tile Rectangle Rounded 2 cm */}
-              <div className="w-[60px] h-[60px] min-[390px]:w-[66px] min-[390px]:h-[66px] rounded-[18px] bg-white/90 dark:bg-[#151716] border border-black/[0.06] dark:border-white/[0.07] text-[#121312] dark:text-[#EEF1EE] flex items-center justify-center transition-transform duration-150 group-active:scale-[0.92] p-0">
+              <div className="w-[62px] h-[62px] min-[390px]:w-[68px] min-[390px]:h-[68px] rounded-[18px] bg-white/90 dark:bg-[#151716] border border-black/[0.06] dark:border-white/[0.07] text-[#121312] dark:text-[#EEF1EE] flex items-center justify-center transition-transform duration-150 group-active:scale-[0.92] p-0">
                 <IconComp size={21} strokeWidth={1.7} className="m-auto opacity-85 group-hover:opacity-100 transition-opacity" />
               </div>
               {/* Nama Aplikasi */}

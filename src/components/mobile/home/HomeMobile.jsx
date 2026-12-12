@@ -80,12 +80,12 @@ export const HomeMobile = () => {
       <div className="relative z-10 w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar select-none">
         <main
           style={{
-            '--gap': 'clamp(10px, 1.8dvh, 20px)',
+            '--gap': 'calc(clamp(10px, 1.8dvh, 20px) + 2px)',
           }}
           className="w-full min-h-full max-w-[420px] mx-auto px-7 min-[390px]:px-8 pt-[clamp(12px,2.4dvh,32px)] pb-[clamp(8px,1.6dvh,16px)] flex flex-col gap-[var(--gap)]"
         >
           {/* C.1. Jam Digital: tinggi mengikuti layar, tanggal di bawah jam */}
-          <div className="w-full h-[clamp(112px,17dvh,152px)] shrink-0">
+          <div className="w-full h-[calc(clamp(112px,17dvh,152px)+2px)] shrink-0">
             <DigitalClockWidget />
           </div>
 
@@ -94,13 +94,13 @@ export const HomeMobile = () => {
             {/* Kolom Kiri: Donation & Contact di atas (tile 2 cm) + Photo di bawah */}
             <div className="flex flex-col gap-[var(--gap)] w-full">
               {/* Baris tile Donation dan Contact */}
-              <div className="w-full h-[clamp(56px,8.5dvh,74px)] grid grid-cols-2 gap-[var(--gap)] shrink-0">
+              <div className="w-full h-[calc(clamp(56px,8.5dvh,74px)+2px)] grid grid-cols-2 gap-[var(--gap)] shrink-0">
                 <DonationShortcut onOpenApp={handleOpenApp} />
                 <ProfileShortcut onOpenApp={handleOpenApp} />
               </div>
 
               {/* Widget Photo persegi selebar kolom kiri */}
-              <div className="w-full aspect-square">
+              <div className="w-[calc(100%+2px)] -ml-[2px] aspect-square">
                 <PhotoWidget />
               </div>
             </div>
@@ -108,12 +108,12 @@ export const HomeMobile = () => {
             {/* Kolom Kanan: Pemutar Musik di atas + Shortcut Shop & Aksesibilitas di bawah */}
             <div className="flex flex-col gap-[var(--gap)] w-full">
               {/* Widget Pemutar Musik */}
-              <div className="w-full aspect-square">
+              <div className="w-[calc(100%+2px)] -mr-[2px] aspect-square">
                 <MusicPlayerWidget onOpenApp={handleOpenApp} />
               </div>
 
               {/* Baris tile Shop dan Aksesibilitas */}
-              <div className="w-full h-[clamp(56px,8.5dvh,74px)] shrink-0">
+              <div className="w-full h-[calc(clamp(56px,8.5dvh,74px)+2px)] shrink-0">
                 <ShortcutGrid2x2 onOpenApp={handleOpenApp} />
               </div>
             </div>

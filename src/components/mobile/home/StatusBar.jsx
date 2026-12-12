@@ -1,8 +1,13 @@
 import React from 'react';
-import { Wifi, WifiOff, Signal, Zap } from 'lucide-react';
+import { Wifi, WifiOff, Zap } from 'lucide-react';
 import { useDeviceStore } from '../../../store/useDeviceStore';
 import { useTranslation } from '../../../i18n';
 
+/**
+ * StatusBar (Beranda)
+ * Gaya minimal: satu baris tenang, label jaringan redup, ikon garis tipis.
+ * Ketuk untuk membuka Quick Settings.
+ */
 export const StatusBar = () => {
   const { t } = useTranslation();
   const {
@@ -23,7 +28,6 @@ export const StatusBar = () => {
 
   const safeBattery = typeof batteryLevel === 'number' ? Math.max(0, Math.min(100, batteryLevel)) : 85;
   const isLowBattery = safeBattery <= 20;
-  const isCritical = safeBattery <= 10;
   const cellularLabel = effectiveConnectionType === '5g' ? '5G' : effectiveConnectionType === '3g' ? '3G' : '4G+';
 
   return (
@@ -31,33 +35,36 @@ export const StatusBar = () => {
       role="banner"
       onClick={handleClickStatusBar}
       aria-label={t('status_bar.tap_quick_settings')}
-      className="w-full max-w-[420px] mx-auto flex items-center justify-end px-7 min-[390px]:px-8 pt-2 pb-0.5 select-none z-30 shrink-0 text-[#121312]/90 dark:text-white/90 cursor-pointer hover:opacity-100 active:opacity-75 transition-opacity"
+      className="w-full max-w-[420px] mx-auto flex items-center justify-between px-7 min-[390px]:px-8 pt-2 pb-1 select-none z-30 shrink-0 cursor-pointer active:opacity-70 transition-opacity"
     >
-      {/* Sinyal Seluler, Wifi, dan Persentase Baterai Ringkas di Kanan Atas */}
-      <div className="flex items-center gap-2">
-        {/* Sinyal Seluler Sesuai Koneksi Perangkat */}
-        <div className="flex items-center gap-0.5" title={t('status_bar.cellular_signal', { type: cellularLabel })}>
-          <Signal size={12} strokeWidth={1.75} />
-          <span className="text-[8.5px] font-mono font-bold tracking-tight">{cellularLabel}</span>
+      {/* Kiri: sinyal + jenis jaringan */}
+      <div
+        className="flex items-center gap-1.5 text-[#121312]/55 dark:text-[#EEF1EE]/55"
+        title={t('status_bar.cellular_signal', { type: cellularLabel })}
+      >
+        <div className="flex items-end gap-[2px] h-[9px]" aria-hidden="true">
+          <span className="w-[2px] h-[3px] rounded-full bg-current" />
+          <span className="w-[2px] h-[5px] rounded-full bg-current" />
+          <span className="w-[2px] h-[7px] rounded-full bg-current" />
+          <span className="w-[2px] h-[9px] rounded-full bg-current" />
         </div>
+        <span className="font-mono text-[9px] font-medium tracking-[0.12em]">{cellularLabel}</span>
+      </div>
 
-        {/* Wi-Fi / Status Koneksi Perangkat */}
+      {/* Kanan: Wi-Fi + baterai */}
+      <div className="flex items-center gap-3 text-[#121312]/55 dark:text-[#EEF1EE]/55">
         {!isOnline ? (
-          <div className="flex items-center gap-0.5 text-neutral-400 dark:text-neutral-500" title={t('status_bar.offline_notice')}>
-            <WifiOff size={12} strokeWidth={1.75} />
-            <span className="text-[7.5px] font-mono tracking-tighter">OFFLINE</span>
-          </div>
+          <WifiOff size={13} strokeWidth={1.8} title={t('status_bar.offline_notice')} />
         ) : isWifiOn ? (
-          <div title={networkType === 'cellular' ? t('status_bar.cellular_data') : t('status_bar.wifi_connected')}>
-            <Wifi size={12} strokeWidth={1.75} />
-          </div>
+          <Wifi
+            size={13}
+            strokeWidth={1.8}
+            title={networkType === 'cellular' ? t('status_bar.cellular_data') : t('status_bar.wifi_connected')}
+          />
         ) : (
-          <div className="flex items-center gap-0.5 opacity-50" title={t('status_bar.wifi_disconnected')}>
-            <span className="text-[8px] font-mono">NO WIFI</span>
-          </div>
+          <WifiOff size={13} strokeWidth={1.8} className="opacity-50" title={t('status_bar.wifi_disconnected')} />
         )}
 
-        {/* Status Baterai Perangkat Real-time */}
         <div
           className="flex items-center gap-1.5"
           title={t('status_bar.system_battery_status', {
@@ -66,58 +73,31 @@ export const StatusBar = () => {
           })}
         >
           <span
-            className={`text-[11px] font-mono font-semibold tabular-nums ${
-              isCritical
-                ? 'text-[#E5202A] font-bold animate-pulse'
-                : isLowBattery
-                ? 'text-amber-500 font-bold'
-                : ''
+            className={`font-mono text-[10px] tabular-nums ${
+              isLowBattery ? 'text-amber-500' : 'text-[#121312]/60 dark:text-[#EEF1EE]/60'
             }`}
           >
             {safeBattery}%
           </span>
-
-          {/* Glyph Baterai Nothing OS yang proporsional sesuai level perangkat */}
           <div
-            className={`w-[18px] h-[9.5px] rounded-[2.5px] border-[1.2px] px-[1px] py-[1px] flex items-center relative ${
-              isCritical
-                ? 'border-[#E5202A]'
-                : isLowBattery
-                ? 'border-amber-500'
-                : 'border-current'
+            className={`w-[17px] h-[9px] rounded-[2.5px] border px-[1.5px] py-[1.5px] flex items-center relative ${
+              isLowBattery ? 'border-amber-500/70' : 'border-current'
             }`}
           >
             <div
-              className={`h-full rounded-[1px] transition-all duration-300 ${
+              className={`h-full rounded-[1px] ${
                 isBatteryCharging
-                  ? 'bg-emerald-500 dark:bg-emerald-400'
-                  : isCritical
-                  ? 'bg-[#E5202A]'
+                  ? 'bg-emerald-500'
                   : isLowBattery
                   ? 'bg-amber-500'
                   : 'bg-current'
               }`}
               style={{ width: `${Math.min(100, Math.max(8, safeBattery))}%` }}
             />
-
-            {/* Ikon Petir saat perangkat mengisi daya */}
             {isBatteryCharging && (
-              <Zap
-                size={8}
-                className="absolute inset-0 m-auto text-[#E5202A] fill-[#E5202A] dark:text-[#E5202A]"
-              />
+              <Zap size={6} className="absolute inset-0 m-auto text-white fill-white" />
             )}
-
-            {/* Kutub baterai */}
-            <div
-              className={`w-[1.5px] h-[4px] absolute -right-[2.5px] top-[1.5px] rounded-r-[1px] ${
-                isCritical
-                  ? 'bg-[#E5202A]'
-                  : isLowBattery
-                  ? 'bg-amber-500'
-                  : 'bg-current'
-              }`}
-            />
+            <div className="w-[1.5px] h-[3px] absolute -right-[2.5px] top-1/2 -translate-y-1/2 rounded-r-[1px] bg-current opacity-60" />
           </div>
         </div>
       </div>
