@@ -70,8 +70,10 @@ function toNewsArticle(value: unknown): NewsArticle | null {
 export async function fetchServerNews(): Promise<NewsArticle[]> {
   if (!CONTENT_API_BASE) return [];
   try {
-    const response = await fetch(`${CONTENT_API_BASE}/api/news`, {
+    // Cache buster: keep the list fresh after a Telegram post.
+    const response = await fetch(`${CONTENT_API_BASE}/api/news?_=${Date.now()}`, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) return [];
     const payload = await response.json();

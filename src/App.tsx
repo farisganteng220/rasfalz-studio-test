@@ -485,8 +485,21 @@ export const App: React.FC = () => {
   }, []);
 
   // Load shared notifications (Telegram bot) when an API is configured.
+  // Refresh on an interval and when the tab becomes active again so new
+  // bot messages show up without a page reload.
   useEffect(() => {
     void hydrateNotifications();
+    const interval = window.setInterval(() => void hydrateNotifications(), 60000);
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') void hydrateNotifications();
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
   }, [hydrateNotifications]);
 
   useEffect(() => {

@@ -21,8 +21,11 @@ export function resolveMediaUrl(value: unknown): string | undefined {
 export async function fetchContentList(path: string): Promise<unknown[]> {
   if (!CONTENT_API_BASE) return [];
   try {
-    const response = await fetch(`${CONTENT_API_BASE}${path}`, {
+    // Cache buster: browsers/CDNs can keep old API JSON after a bot post.
+    const separator = path.includes('?') ? '&' : '?';
+    const response = await fetch(`${CONTENT_API_BASE}${path}${separator}_=${Date.now()}`, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) return [];
     const payload = await response.json();

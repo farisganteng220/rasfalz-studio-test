@@ -132,8 +132,9 @@ export const useNotificationStore = create<NotificationStore>((set) => ({
   hydrateFromServer: async () => {
     if (!API_BASE) return;
     try {
-      const response = await fetch(`${API_BASE}/api/notifications`, {
+      const response = await fetch(`${API_BASE}/api/notifications?_=${Date.now()}`, {
         headers: { Accept: 'application/json' },
+        cache: 'no-store',
       });
       if (!response.ok) return;
       const payload = await response.json();
