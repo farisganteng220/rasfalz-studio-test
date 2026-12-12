@@ -66,7 +66,16 @@ Website tetap di Netlify/Vercel, sedangkan `server/index.mjs` dijalankan di host
 
 Host yang cocok: **Railway**, **Render**, **Fly.io**, atau VPS sendiri. Netlify/Vercel **tidak** cocok untuk server ini karena serverless (tidak ada proses long polling dan filesystem tidak persisten).
 
-### Railway (paling cepat)
+### Railway (paling cepat, bisa gratis)
+
+Railway punya dua jalur: **Trial** 30 hari dan **Free plan**. Free plan berbayar $0 tanpa kartu kredit: kredit $5 per bulan, 1 volume 0.5 GB, domain `*.up.railway.app`.
+
+Billing-nya per menit sesuai pemakaian, dan bot ini sangat ringan (proses Node ±50 MB, volume 0.5 GB, egress polling kecil) — totalnya jauh di bawah $5/bulan, jadi praktis gratis.
+
+Dua hal yang membuat Free plan cocok untuk bot ini:
+
+- **Bot tidak ikut tidur.** Service Free plan tidur setelah 5–10 menit *tanpa trafik keluar* (outbound). Long polling `getUpdates` terus-menerus mengirim trafik keluar, jadi service tetap bangun — ini memang kasus yang disebut dokumentasi Railway sebagai pengecualian.
+- **Volume tetap tersedia** meski service tidur, dan tidak dihapus saat kredit habis.
 
 1. [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo** → pilih repo ini.
 2. Railway mendeteksi `Dockerfile` di root otomatis. Jika tidak, set **Builder: Dockerfile**.
@@ -80,6 +89,10 @@ Host yang cocok: **Railway**, **Render**, **Fly.io**, atau VPS sendiri. Netlify/
    Jangan set `PORT` — Railway mengisinya sendiri dan server sudah membacanya.
 
 4. Tab **Volumes** → **Add Volume** → mount path **`/data`**. Ini wajib: tanpa volume, notifikasi dan berita hilang setiap redeploy.
+
+   > Kalau akun masih di **Trial**, volume Trial **dihapus 30 hari setelah kredit trial habis**. Pindahkan akun ke **Free plan** (Workspace → Plans, bukan Hobby) sebelum trial berakhir, lalu buat volume di sana.
+
+   > Akun Trial yang belum diverifikasi GitHub punya **outbound network terbatas**, sehingga bot bisa gagal menghubungi `api.telegram.org`. Verifikasi akun GitHub saat mendaftar untuk mendapat Trial penuh.
 5. **Settings → Networking → Generate Domain**, salin URL-nya (mis. `https://bot-anda.up.railway.app`).
 6. Buka `https://bot-anda.up.railway.app/health` → harus muncul `{"ok":true,"telegram":true}`.
 
@@ -88,6 +101,14 @@ Host yang cocok: **Railway**, **Render**, **Fly.io**, atau VPS sendiri. Netlify/
 - **Render**: New → Web Service → Docker. Catatan: disk persisten hanya tersedia di paket berbayar; di free tier data hilang saat restart.
 - **Fly.io**: `fly launch --dockerfile Dockerfile`, lalu `fly volumes create botdata --size 1` dan mount ke `/data` di `fly.toml`.
 - **VPS**: `docker build -t rasfalz-bot . && docker run -d --restart unless-stopped -p 8787:8787 -v botdata:/data --env-file server/.env rasfalz-bot`, lalu pasang reverse proxy HTTPS (Caddy/Nginx).
+
+### Kalau kredit $5 habis
+
+Service berhenti sampai siklus berikutnya (**volume dan datanya tetap aman**), lalu hidup lagi di bulan baru. Pantau **Usage** di dashboard; kalau terus mendekati batas, opsi gratis lain:
+
+- **Fly.io** — kredit $5/bulan (kartu kredit wajib), machine kecil + volume 1 GB masih masuk kredit.
+- **Oracle Cloud Always Free** — VM ARM gratis permanen (kartu wajib untuk verifikasi), bisa menjalankan container yang sama.
+- **Render Free** — gratis, tetapi service tidur setelah 15 menit tanpa trafik **masuk** dan tanpa disk persisten, jadi butuh database eksternal + pinger. Kurang cocok untuk setup ini.
 
 ### Hal yang sering bikin gagal
 
