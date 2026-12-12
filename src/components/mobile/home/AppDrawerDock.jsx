@@ -65,7 +65,7 @@ export const AppDrawerDock = ({ onOpenApp }) => {
       onTouchEnd={handleTouchEnd}
       role="region"
       aria-label={t('dock.nav_label')}
-      className="w-full max-w-[420px] mx-auto px-7 min-[390px]:px-8 pt-1 pb-[max(env(safe-area-inset-bottom,0px),8px)] flex flex-col items-center select-none z-20 shrink-0 backdrop-blur-[2px]"
+      className="w-full max-w-[420px] mx-auto px-7 min-[390px]:px-8 pt-1 pb-2 flex flex-col items-center select-none z-20 shrink-0 backdrop-blur-[2px]"
     >
       {/* 1. Ikon Chevron Panah Naik (^) - Hitbox Lebar & Nyaman Diklik */}
       <button

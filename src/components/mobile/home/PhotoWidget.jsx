@@ -67,7 +67,7 @@ export const PhotoWidget = () => {
       onTouchEnd={handleTouchEnd}
       role="region"
       aria-label={`Galeri Foto: ${current?.title || 'Foto Portofolio'}`}
-      className="w-full aspect-square rounded-[18px] bg-white/90 dark:bg-[#151716] border border-black/[0.06] dark:border-white/[0.07] overflow-hidden relative shadow-[0_1px_2px_rgba(0,0,0,0.04)] select-none transition-colors isolate"
+      className="w-full h-full rounded-[18px] bg-white/90 dark:bg-[#151716] border border-black/[0.06] dark:border-white/[0.07] overflow-hidden relative shadow-[0_1px_2px_rgba(0,0,0,0.04)] select-none transition-colors isolate"
     >
       {/* Skeleton loading shimmer */}
       {!isLoaded && (

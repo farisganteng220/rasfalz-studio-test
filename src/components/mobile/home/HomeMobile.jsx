@@ -64,7 +64,7 @@ export const HomeMobile = () => {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="md:hidden relative w-full h-dvh min-h-dvh max-h-dvh overflow-hidden select-none bg-[#F4F4F6] dark:bg-[#000000] text-[#121312] dark:text-[#EEF1EE] transition-colors duration-300"
+      className="md:hidden relative w-full h-full overflow-hidden select-none flex flex-col bg-[#F4F4F6] dark:bg-[#000000] text-[#121312] dark:text-[#EEF1EE] transition-colors duration-300"
     >
       {/* 1. Latar Pola Wallpaper Geometris (Fixed di belakang paling bawah, z-0) */}
       <div className="fixed inset-0 pointer-events-none z-0">
@@ -77,43 +77,43 @@ export const HomeMobile = () => {
       </div>
 
       {/* 3. Kontainer Vertikal Tunggal Widget Home (Tanpa animasi pop-in saat buka/tutup app) */}
-      <div className="relative z-10 w-full h-[calc(100dvh-32px)] overflow-hidden select-none">
+      <div className="relative z-10 w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden no-scrollbar select-none">
         <main
           style={{
-            '--gap': 'clamp(16px, 2.2vh, 20px)',
+            '--gap': 'clamp(10px, 1.8dvh, 20px)',
           }}
-          className="w-full max-w-[420px] mx-auto px-7 min-[390px]:px-8 pt-7 min-[390px]:pt-8 pb-28 min-[390px]:pb-32 flex flex-col justify-start gap-[var(--gap)]"
+          className="w-full min-h-full max-w-[420px] mx-auto px-7 min-[390px]:px-8 pt-[clamp(12px,2.4dvh,32px)] pb-[clamp(8px,1.6dvh,16px)] flex flex-col gap-[var(--gap)]"
         >
-          {/* C.1. Jam Digital: komponen 4 cm (~150px), tanggal di bawah jam */}
-          <div className="w-full h-[148px] min-[390px]:h-[152px] shrink-0">
+          {/* C.1. Jam Digital: tinggi mengikuti layar, tanggal di bawah jam */}
+          <div className="w-full h-[clamp(112px,17dvh,152px)] shrink-0">
             <DigitalClockWidget />
           </div>
 
           {/* C.2. Blok Tengah: 2 Kolom (Kiri dan Kanan), tinggi kiri dan kanan sama persis */}
-          <div className="w-full grid grid-cols-2 gap-[var(--gap)] items-stretch shrink-0">
-            {/* Kolom Kiri: Donation & Contact di atas (tile 2 cm) + Photo persegi 4 cm di bawah */}
-            <div className="flex flex-col gap-[var(--gap)] w-full h-full">
-              {/* Baris tile Donation dan Contact 2 cm (~70-74px) */}
-              <div className="w-full h-[68px] min-[390px]:h-[74px] grid grid-cols-2 gap-[var(--gap)] shrink-0">
+          <div className="w-full grid grid-cols-2 gap-[var(--gap)] items-start shrink-0">
+            {/* Kolom Kiri: Donation & Contact di atas (tile 2 cm) + Photo di bawah */}
+            <div className="flex flex-col gap-[var(--gap)] w-full">
+              {/* Baris tile Donation dan Contact */}
+              <div className="w-full h-[clamp(56px,8.5dvh,74px)] grid grid-cols-2 gap-[var(--gap)] shrink-0">
                 <DonationShortcut onOpenApp={handleOpenApp} />
                 <ProfileShortcut onOpenApp={handleOpenApp} />
               </div>
 
-              {/* Widget Photo persegi 4 cm selebar kolom kiri */}
+              {/* Widget Photo persegi selebar kolom kiri */}
               <div className="w-full aspect-square">
                 <PhotoWidget />
               </div>
             </div>
 
-            {/* Kolom Kanan: Pemutar Musik 4 cm di atas + Shortcut Shop & Aksesibilitas 2 cm di bawah */}
-            <div className="flex flex-col gap-[var(--gap)] w-full h-full">
+            {/* Kolom Kanan: Pemutar Musik di atas + Shortcut Shop & Aksesibilitas di bawah */}
+            <div className="flex flex-col gap-[var(--gap)] w-full">
               {/* Widget Pemutar Musik */}
               <div className="w-full aspect-square">
                 <MusicPlayerWidget onOpenApp={handleOpenApp} />
               </div>
 
-              {/* Baris tile Shop dan Aksesibilitas 2 cm (~70-74px) */}
-              <div className="w-full h-[68px] min-[390px]:h-[74px] shrink-0">
+              {/* Baris tile Shop dan Aksesibilitas */}
+              <div className="w-full h-[clamp(56px,8.5dvh,74px)] shrink-0">
                 <ShortcutGrid2x2 onOpenApp={handleOpenApp} />
               </div>
             </div>
@@ -121,8 +121,8 @@ export const HomeMobile = () => {
         </main>
       </div>
 
-      {/* C.4. Handle Chevron + Dock 4 Ikon Bulat Menempel di Bawah (Safe Area Aman) */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 pointer-events-auto bg-gradient-to-t from-[#F4F4F6]/95 via-[#F4F4F6]/85 dark:from-black dark:via-black/85 to-transparent transition-colors duration-300">
+      {/* C.4. Handle Chevron + Dock 4 Ikon Bulat, ikut alur layout agar tidak menutupi widget */}
+      <div className="relative z-30 w-full shrink-0 bg-gradient-to-t from-[#F4F4F6]/95 via-[#F4F4F6]/85 dark:from-black dark:via-black/85 to-transparent transition-colors duration-300">
         <AppDrawerDock onOpenApp={handleOpenApp} />
       </div>
     </div>
