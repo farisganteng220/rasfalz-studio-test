@@ -1,0 +1,71 @@
+/* =========================================================================
+   NOTHING OS DESIGN TOKENS (DARK MODE SPECIAL EDITION)
+   Monochrome, Dot-Matrix, Geometric Wallpaper, #161A18 Surfaces, #FF2D2D Accent
+   ========================================================================= */
+
+:root {
+  /* 1. Core Nothing OS Dark Mode Palette */
+  --nothing-bg: #000000;
+  --nothing-surface: #161A18;
+  --nothing-text: #EEF1EE;
+  --nothing-muted: #6B6F6D;
+  --nothing-red: #FF2D2D;
+  --nothing-dock-icon: #E6E6E6;
+
+  /* 2. Wallpaper & Micro Elevation */
+  --nothing-wallpaper: #000000;
+  --nothing-radius-widget: 28px;
+  --nothing-radius-pill: 9999px;
+  --nothing-radius-circle: 9999px;
+  --nothing-shadow-widget: 0 2px 10px rgba(0, 0, 0, 0.4);
+
+  /* 3. Typography */
+  --nothing-font-dot: 'Doto', 'DotGothic16', 'Space Mono', monospace;
+  --nothing-font-sans: 'Inter', 'Sora', 'Space Grotesk', sans-serif;
+}
+ 
+html.light,
+[data-theme="light"] {
+  /* Core Nothing OS Light Mode Palette (White Edition) */
+  --nothing-bg: #F4F4F6;
+  --nothing-surface: #FFFFFF;
+  --nothing-text: #121312;
+  --nothing-muted: #767977;
+  --nothing-red: #E8212B;
+  --nothing-dock-icon: #1C1C1E;
+  --nothing-wallpaper: #F4F4F6;
+  --nothing-shadow-widget: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Helper utility classes for Nothing OS components */
+.nothing-font-dot {
+  font-family: var(--nothing-font-dot);
+  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
+}
+
+.nothing-font-sans {
+  font-family: var(--nothing-font-sans);
+}
+
+.nothing-surface {
+  background-color: var(--nothing-surface);
+  color: var(--nothing-text);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Flicker animation for DotIcon Donation Widget */
+@keyframes nothingDotFlicker {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.15;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

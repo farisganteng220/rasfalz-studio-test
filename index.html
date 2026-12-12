@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Rasfalz // (1) Nothing OS Portfolio</title>
+    <meta name="description" content="Explore Rasfalz Studio through a minimalist monochrome Nothing OS / Nothing Phone smartphone portfolio website." />
+    <meta name="theme-color" content="#161718" />
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="Rasfalz // (1) Nothing OS Portfolio" />
+    <meta property="og:description" content="A mobile-first smartphone portfolio experience built in the Nothing OS design language." />
+    <meta property="og:type" content="website" />
+    
+    <!-- Google Fonts: Doto, DotGothic16, Sora, Space Grotesk, Space Mono, Inter, Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Doto:wght@400;600;800;900&family=DotGothic16&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,700&family=Silkscreen:wght@400;700&family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    
+    <!-- Favicon SVG -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='10' fill='%231E1F20'/><circle cx='16' cy='16' r='7' fill='%23C9B8FF'/><circle cx='21' cy='11' r='3' fill='%23FFD369'/></svg>" />
+
+    <!-- Early bootstrap script to eliminate flash of wrong language & theme -->
+    <script>
+      (function() {
+        try {
+          var savedSettings = localStorage.getItem('rasfalz_os_settings');
+          var savedLang = localStorage.getItem('rasfalz_lang');
+          var lang = 'id';
+          if (savedLang === 'id' || savedLang === 'en') {
+            lang = savedLang;
+          } else if (savedSettings) {
+            try {
+              var parsed = JSON.parse(savedSettings);
+              if (parsed && (parsed.language === 'en' || parsed.language === 'id')) lang = parsed.language;
+            } catch(e) {}
+          } else if (navigator.language && !navigator.language.toLowerCase().startsWith('id')) {
+            lang = 'en';
+          }
+          document.documentElement.setAttribute('lang', lang);
+          document.documentElement.lang = lang;
+        } catch(e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F4F4F6] dark:bg-[#0A0A0C] text-neutral-900 dark:text-neutral-100 font-sans selection:bg-accent/30 selection:text-white antialiased overflow-hidden select-none">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

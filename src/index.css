@@ -1,0 +1,461 @@
+@import './styles/nothing-tokens.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --primary: 0 0% 9%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  --ring: 240 5.9% 10%;
+  --accent: #C9B8FF;
+  --accent-hover: #B8A3F8;
+  --accent-light: #E8DEFF;
+  --accent-dark: #5C45A3;
+  --font-scale: 1rem;
+  --line-height-scale: 1.5;
+  --cursor-size: 1;
+
+  /* Finder Sidebar Fallbacks */
+  --sidebar-bg: rgba(246, 246, 248, 0.78);
+  --sidebar-border: rgba(255, 255, 255, 0.6);
+  --sidebar-text: #191C1E;
+  --sidebar-muted: #8E8E93;
+  --sidebar-active: #3B82F6;
+  --content-bg: #FFFFFF;
+
+  /* App Drawer Design Tokens (Single Accent & Radii) */
+  --drawer-accent: #71717A;
+  --drawer-accent-rgb: 113, 113, 122;
+  --drawer-radius-panel: 30px;
+  --drawer-radius-icon: 24%;
+}
+
+/* Light / Dark Mode root tokens */
+html.dark {
+  color-scheme: dark;
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  --primary: 0 0% 98%;
+  --primary-foreground: 240 5.9% 10%;
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 3.7% 15.9%;
+  --muted-foreground: 240 5% 64.9%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 3.7% 15.9%;
+  --input: 240 3.7% 15.9%;
+  --ring: 240 4.9% 83.9%;
+  --bg-primary: #121212;
+  --bg-app-canvas: #0A0A0C;
+  --surface-window: #1C1D21;
+  --surface-window-header: #25262B;
+  --surface-window-body: #18191C;
+  --surface-card: #1E1F20;
+  --surface-card-alt: #26272A;
+  --surface-dock: rgba(28, 29, 32, 0.82);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #F2F2F2;
+  --text-secondary: #A8ABB0;
+
+  /* App Drawer Dark Mode Tokens (Panel #0E0E10 translusen 65%, teks #F5F5F7) */
+  --drawer-bg: rgba(14, 14, 16, 0.65);
+  --drawer-bg-fallback: #0E0E10;
+  --drawer-text: #F5F5F7;
+  --drawer-text-muted: rgba(245, 245, 247, 0.6);
+  --drawer-border: rgba(255, 255, 255, 0.08);
+  --drawer-border-inner: rgba(255, 255, 255, 0.12);
+  --drawer-search-bg: rgba(255, 255, 255, 0.06);
+  --drawer-search-border: rgba(255, 255, 255, 0.1);
+  --drawer-search-border-focus: rgba(255, 255, 255, 0.28);
+  --drawer-icon-bg: rgba(255, 255, 255, 0.045);
+  --drawer-icon-bg-hover: rgba(255, 255, 255, 0.085);
+  --drawer-icon-border: rgba(255, 255, 255, 0.08);
+  --drawer-icon-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --drawer-icon-shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --drawer-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.65), 0 0 1px rgba(255, 255, 255, 0.12);
+  --drawer-handle: rgba(255, 255, 255, 0.24);
+
+  /* Finder Sidebar Dark Mode Tokens */
+  --sidebar-bg: rgba(38, 38, 42, 0.80);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-text: #F2F2F2;
+  --sidebar-muted: #8E8E93;
+  --sidebar-active: #3B82F6;
+  --content-bg: #1C1C1E;
+}
+
+html.light {
+  color-scheme: light;
+  --bg-primary: #F4F5F7;
+  --bg-app-canvas: #F8F9FA;
+  --surface-window: #FFFFFF;
+  --surface-window-header: #F1F3F6;
+  --surface-window-body: #F8F9FA;
+  --surface-card: #FFFFFF;
+  --surface-card-alt: #F0F2F5;
+  --surface-dock: rgba(255, 255, 255, 0.88);
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --text-primary: #191C1E;
+  --text-secondary: #5B5E63;
+
+  /* App Drawer Light Mode Tokens (Panel putih translusen 70%, teks #111) */
+  --drawer-bg: rgba(255, 255, 255, 0.70);
+  --drawer-bg-fallback: #FFFFFF;
+  --drawer-text: #111111;
+  --drawer-text-muted: rgba(17, 17, 17, 0.6);
+  --drawer-border: rgba(0, 0, 0, 0.08);
+  --drawer-border-inner: rgba(255, 255, 255, 0.8);
+  --drawer-search-bg: rgba(0, 0, 0, 0.04);
+  --drawer-search-border: rgba(0, 0, 0, 0.08);
+  --drawer-search-border-focus: rgba(0, 0, 0, 0.22);
+  --drawer-icon-bg: rgba(0, 0, 0, 0.035);
+  --drawer-icon-bg-hover: rgba(0, 0, 0, 0.065);
+  --drawer-icon-border: rgba(0, 0, 0, 0.06);
+  --drawer-icon-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+  --drawer-icon-shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.1);
+  --drawer-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.14), 0 0 1px rgba(0, 0, 0, 0.1);
+  --drawer-handle: rgba(0, 0, 0, 0.2);
+
+  /* Finder Sidebar Light Mode Tokens */
+  --sidebar-bg: rgba(246, 246, 248, 0.78);
+  --sidebar-border: rgba(255, 255, 255, 0.6);
+  --sidebar-text: #191C1E;
+  --sidebar-muted: #8E8E93;
+  --sidebar-active: #3B82F6;
+  --content-bg: #FFFFFF;
+}
+
+/* Light theme overrides for window app contents so all apps look stunning in light mode */
+html.light .os-window-body {
+  background-color: #F8F9FA;
+  color: #191C1E;
+}
+
+html.light .os-window-body .text-white {
+  color: #191C1E;
+}
+
+/* Retain crisp white text on colored solid badge and button backgrounds */
+html.light .os-window-body [class*="bg-rose-"] .text-white,
+html.light .os-window-body [class*="bg-blue-"] .text-white,
+html.light .os-window-body [class*="bg-emerald-"] .text-white,
+html.light .os-window-body [class*="bg-amber-"] .text-white,
+html.light .os-window-body [class*="bg-purple-"] .text-white,
+html.light .os-window-body [class*="bg-violet-"] .text-white,
+html.light .os-window-body [class*="bg-indigo-"] .text-white,
+html.light .os-window-body [class*="bg-fuchsia-"] .text-white,
+html.light .os-window-body [class*="bg-pink-"] .text-white,
+html.light .os-window-body [class*="bg-cyan-"] .text-white,
+html.light .os-window-body [class*="bg-teal-"] .text-white,
+html.light .os-window-body [class*="bg-neutral-800"] .text-white,
+html.light .os-window-body [class*="bg-neutral-900"] .text-white,
+html.light .os-window-body [class*="bg-black"] .text-white,
+html.light .os-window-body button[class*="bg-rose-"],
+html.light .os-window-body button[class*="bg-blue-"],
+html.light .os-window-body button[class*="bg-emerald-"],
+html.light .os-window-body button[class*="bg-amber-"],
+html.light .os-window-body button[class*="bg-purple-"],
+html.light .os-window-body button[class*="bg-violet-"],
+html.light .os-window-body button[class*="bg-indigo-"],
+html.light .os-window-body button[class*="bg-fuchsia-"],
+html.light .os-window-body button[class*="bg-pink-"],
+html.light .os-window-body button[class*="bg-cyan-"],
+html.light .os-window-body button[class*="bg-teal-"],
+html.light .os-window-body button[class*="bg-neutral-800"],
+html.light .os-window-body button[class*="bg-neutral-900"],
+html.light .os-window-body button[class*="bg-black"],
+html.light .os-window-body .badge,
+html.light .os-window-body .preserve-white {
+  color: #FFFFFF !important;
+}
+
+html.light .os-window-body .text-neutral-100,
+html.light .os-window-body .text-neutral-200,
+html.light .os-window-body .text-neutral-300 {
+  color: #2D3136;
+}
+
+html.light .os-window-body .text-neutral-400,
+html.light .os-window-body .text-neutral-500 {
+  color: #5B5E63;
+}
+
+html.light .os-window-body .bg-white\/5,
+html.light .os-window-body .bg-white\/10 {
+  background-color: #FFFFFF;
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+html.light .os-window-body .hover\:bg-white\/10:hover {
+  background-color: #F1F3F5;
+}
+
+html.light .os-window-body .hover\:bg-white\/20:hover {
+  background-color: #E9ECEF;
+}
+
+html.light .os-window-body .bg-white\/15,
+html.light .os-window-body .bg-white\/20 {
+  background-color: #F1F3F5;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+html.light .os-window-body .bg-black\/20,
+html.light .os-window-body .bg-black\/25,
+html.light .os-window-body .bg-black\/30,
+html.light .os-window-body .bg-black\/40,
+html.light .os-window-body .bg-black\/50,
+html.light .os-window-body .bg-black\/60 {
+  background-color: #F1F3F5;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+html.light .os-window-body .border-white\/5,
+html.light .os-window-body .border-white\/10,
+html.light .os-window-body .border-white\/15,
+html.light .os-window-body .border-white\/20 {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+html.light .os-window-body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html.light .os-window-body textarea,
+html.light .os-window-body select {
+  background-color: #FFFFFF;
+  color: #191C1E;
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+html.light .os-window-body input::placeholder,
+html.light .os-window-body textarea::placeholder {
+  color: #8C9097;
+}
+
+/* 1. High Contrast mode (WCAG AAA border & typography) */
+html.high-contrast {
+  --text-primary: #FFFFFF !important;
+  --text-secondary: #E0E0E0 !important;
+  --border-subtle: rgba(255, 255, 255, 0.45) !important;
+  --border-strong: rgba(255, 255, 255, 0.95) !important;
+}
+
+html.high-contrast * {
+  border-color: rgba(255, 255, 255, 0.4) !important;
+}
+
+html.high-contrast img,
+html.high-contrast video,
+html.high-contrast canvas {
+  border-color: transparent !important;
+}
+
+html.light.high-contrast {
+  --text-primary: #000000 !important;
+  --text-secondary: #111111 !important;
+  --border-subtle: rgba(0, 0, 0, 0.45) !important;
+  --border-strong: rgba(0, 0, 0, 0.95) !important;
+}
+
+html.light.high-contrast * {
+  border-color: rgba(0, 0, 0, 0.4) !important;
+}
+
+/* 2. Grayscale Monochrome Mode */
+html.a11y-grayscale {
+  filter: grayscale(100%) !important;
+}
+
+/* 3. Reduce Motion Mode */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* 4. Dyslexia-Friendly Typography */
+html.dyslexia-font,
+html.dyslexia-font body,
+html.dyslexia-font * {
+  font-family: 'Atkinson Hyperlegible', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  letter-spacing: 0.02em !important;
+  word-spacing: 0.04em !important;
+}
+
+/* 5. Enhanced Focus Ring for Keyboard Navigation */
+html.enhanced-focus-ring *:focus-visible {
+  outline: 2px solid #38bdf8 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.3) !important;
+}
+
+/* Color Blindness Filters */
+html.filter-protanopia {
+  filter: url('#protanopia-filter');
+}
+html.filter-deuteranopia {
+  filter: url('#deuteranopia-filter');
+}
+html.filter-tritanopia {
+  filter: url('#tritanopia-filter');
+}
+
+/* Base Body settings */
+body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
+  font-size: var(--font-scale);
+  line-height: var(--line-height-scale);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Minimalist Custom Cursor (Hidden on touch devices, active on mouse/trackpad) */
+@media (pointer: fine) {
+  body.custom-cursor-enabled,
+  body.custom-cursor-enabled * {
+    cursor: none !important;
+  }
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(160, 160, 160, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(160, 160, 160, 0.45);
+}
+
+/* Glassmorphism Classes (capped responsibly per antislop R-10) */
+.glass-dock {
+  background: var(--surface-dock);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid var(--border-strong);
+}
+
+.glass-window {
+  background: var(--surface-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-subtle);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Responsive tap target rule for mobile */
+@media (max-width: 768px) {
+  button:not(.no-min-tap), a[role="button"]:not(.no-min-tap), .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.music-player-widget button {
+  min-height: 0 !important;
+  min-width: 0 !important;
+}
+
+/* Material 3 Expressive Blob Masks */
+.shape-blob-8 {
+  border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+}
+
+.shape-blob-flower {
+  clip-path: polygon(
+    50% 0%, 62% 9%, 76% 5%, 83% 18%, 96% 23%, 94% 38%, 100% 50%,
+    94% 62%, 96% 77%, 83% 82%, 76% 95%, 62% 91%, 50% 100%,
+    38% 91%, 24% 95%, 17% 82%, 4% 77%, 6% 62%, 0% 50%,
+    6% 38%, 4% 23%, 17% 18%, 24% 5%, 38% 9%
+  );
+}
+
+.shape-scallop-4 {
+  clip-path: polygon(
+    30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%
+  );
+  border-radius: 15px;
+}
+
+/* Accessible focus outline */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Nothing Phone edit mode wiggle animation */
+@keyframes phone-wiggle {
+  0% { transform: rotate(-1.2deg) scale(0.99); }
+  50% { transform: rotate(1.2deg) scale(1.01); }
+  100% { transform: rotate(-1.2deg) scale(0.99); }
+}
+
+.animate-wiggle {
+  animation: phone-wiggle 0.22s ease-in-out infinite alternate;
+}
+
+/* Subtle 3-Bar Playing Audio Waveform Indicator */
+@keyframes audio-wave-1 {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+@keyframes audio-wave-2 {
+  0%, 100% { height: 12px; }
+  50% { height: 5px; }
+}
+@keyframes audio-wave-3 {
+  0%, 100% { height: 6px; }
+  50% { height: 16px; }
+}
+
+.animate-wave-1 {
+  animation: audio-wave-1 0.85s ease-in-out infinite;
+}
+.animate-wave-2 {
+  animation: audio-wave-2 0.75s ease-in-out infinite 0.15s;
+}
+.animate-wave-3 {
+  animation: audio-wave-3 0.9s ease-in-out infinite 0.3s;
+}
+
