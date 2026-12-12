@@ -66,13 +66,13 @@ export const QSFooter = ({ onOpenSettings, onClosePanel }) => {
       {/* Modal: Active Apps */}
       <AnimatePresence>
         {showActiveApps && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="app-viewport z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowActiveApps(false)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             />
             <motion.div
               initial={{ scale: 0.97, opacity: 0 }}
@@ -116,13 +116,13 @@ export const QSFooter = ({ onOpenSettings, onClosePanel }) => {
       {/* Modal: Power */}
       <AnimatePresence>
         {showPowerMenu && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="app-viewport z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowPowerMenu(false)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             />
             <motion.div
               initial={{ scale: 0.97, opacity: 0 }}

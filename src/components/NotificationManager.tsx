@@ -87,13 +87,13 @@ export const NotificationManager: React.FC = () => {
   return (
     <AnimatePresence>
       {isManagerOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6">
+        <div className="app-viewport z-[70] flex items-center justify-center p-3 sm:p-6">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeManager}
-            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
           />
 
           <motion.div
@@ -104,7 +104,7 @@ export const NotificationManager: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label={t('notifications.manager_title')}
-            className="relative z-10 w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-xl bg-white dark:bg-[#151517] border border-black/[0.08] dark:border-white/[0.08] shadow-2xl text-neutral-900 dark:text-[#EDEDED] p-4 sm:p-5 space-y-4"
+            className="relative z-10 w-full max-w-lg max-h-[90%] overflow-y-auto rounded-xl bg-white dark:bg-[#151517] border border-black/[0.08] dark:border-white/[0.08] shadow-2xl text-neutral-900 dark:text-[#EDEDED] p-4 sm:p-5 space-y-4"
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3">

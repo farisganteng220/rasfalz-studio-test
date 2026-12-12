@@ -267,7 +267,7 @@ export const CurvedNavbar: React.FC<
         exit={{ opacity: 0 }}
         transition={{ duration: 0.3 }}
         onClick={() => setIsActive(false)}
-        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        className="app-viewport z-40 bg-black/60 backdrop-blur-sm"
       />
 
       <motion.div
@@ -275,7 +275,8 @@ export const CurvedNavbar: React.FC<
         initial="initial"
         animate="enter"
         exit="exit"
-        className="h-[100dvh] w-full max-w-sm sm:max-w-md fixed right-0 top-0 z-50 bg-white dark:bg-[#0A0A0C] text-neutral-900 dark:text-white shadow-2xl pt-[max(env(safe-area-inset-top,0px),0px)] pb-[max(env(safe-area-inset-bottom,0px),0px)]"
+        className="w-full max-w-sm sm:max-w-md z-50 bg-white dark:bg-[#0A0A0C] text-neutral-900 dark:text-white shadow-2xl pt-[max(env(safe-area-inset-top,0px),0px)] pb-[max(env(safe-area-inset-bottom,0px),0px)]"
+        style={{ position: 'fixed', right: 0, top: 'var(--app-vtop, 0px)', height: 'var(--app-vh, 100dvh)' }}
       >
         <div className="h-full pt-8 pb-4 flex flex-col justify-between">
           <div className="flex flex-col gap-2 mt-0 px-6 sm:px-10">

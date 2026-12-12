@@ -4,6 +4,11 @@
 @tailwind utilities;
 
 :root {
+  /* Visible viewport height. Overridden in px by PhoneShell on mobile. */
+  --app-vh: 100vh;
+  --app-vh: 100dvh;
+  --app-vtop: 0px;
+
   --background: 0 0% 100%;
   --foreground: 240 10% 3.9%;
   --primary: 0 0% 9%;
@@ -315,11 +320,20 @@ html.filter-tritanopia {
   filter: url('#tritanopia-filter');
 }
 
+/* Fullscreen mobile overlay that stops at the visible viewport bottom */
+.app-viewport {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--app-vtop, 0px);
+  height: var(--app-vh, 100dvh);
+}
+
 /* Base Body settings */
 body {
   margin: 0;
   padding: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;

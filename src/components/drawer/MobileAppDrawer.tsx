@@ -127,7 +127,7 @@ export const MobileAppDrawer: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="App Drawer"
-          className="fixed inset-0 z-50 flex flex-col justify-end select-none"
+          className="app-viewport z-50 flex flex-col justify-end select-none"
         >
           {/* Dimmed & Frosted Backdrop */}
           <motion.div
@@ -153,7 +153,7 @@ export const MobileAppDrawer: React.FC = () => {
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onClick={(e) => e.stopPropagation()}
-            className="relative z-10 w-full max-h-[88dvh] flex flex-col rounded-t-[15px] md:rounded-t-[15px] overflow-hidden border-t border-black/[0.08] dark:border-white/[0.08] shadow-[0_-20px_48px_rgba(0,0,0,0.4)]"
+            className="relative z-10 w-full max-h-[88%] flex flex-col rounded-t-[15px] md:rounded-t-[15px] overflow-hidden border-t border-black/[0.08] dark:border-white/[0.08] shadow-[0_-20px_48px_rgba(0,0,0,0.4)]"
             style={{
               backgroundColor: 'var(--drawer-bg-fallback)',
               backgroundImage: 'none',

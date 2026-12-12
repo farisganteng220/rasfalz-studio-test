@@ -142,7 +142,7 @@ export const QuickSettings = () => {
           role="dialog"
           aria-modal="true"
           aria-label={t('quick_settings.title')}
-          className="fixed inset-0 z-50 pointer-events-auto flex flex-col justify-start select-none md:hidden"
+          className="app-viewport z-50 pointer-events-auto flex flex-col justify-start select-none md:hidden"
         >
           {/* Dim & Blur Backdrop (rgba(0,0,0,0.55), blur 20px) */}
           <motion.div
@@ -151,7 +151,7 @@ export const QuickSettings = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-black/50 backdrop-blur-[14px]"
+            className="absolute inset-0 bg-black/50 backdrop-blur-[14px]"
           />
 
           {/* Quick Settings Panel Container */}
@@ -163,7 +163,7 @@ export const QuickSettings = () => {
             transition={{ type: 'spring', stiffness: 260, damping: 28 }}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative z-10 w-full max-h-[96dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-b-[22px] bg-[#F7F7F8] dark:bg-[#111312] text-[#121312] dark:text-[#EEF1EE] px-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-[max(env(safe-area-inset-bottom,0px),16px)] shadow-[0_18px_50px_rgba(0,0,0,0.18)] flex flex-col gap-2.5 font-sans no-scrollbar transition-colors duration-200"
+            className="relative z-10 w-full max-h-full overflow-y-auto overflow-x-hidden overscroll-contain rounded-b-[22px] bg-[#F7F7F8] dark:bg-[#111312] text-[#121312] dark:text-[#EEF1EE] px-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-[max(env(safe-area-inset-bottom,0px),16px)] shadow-[0_18px_50px_rgba(0,0,0,0.18)] flex flex-col gap-2.5 font-sans no-scrollbar transition-colors duration-200"
           >
             {/* 1. STATUS HEADER (Jam besar + Tanggal + Ikon Status) */}
             <div data-qs-drag className="w-full flex items-center justify-between pt-1 pb-1 px-1">

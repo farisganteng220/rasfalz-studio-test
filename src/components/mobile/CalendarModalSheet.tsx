@@ -42,13 +42,13 @@ export const CalendarModalSheet: React.FC = () => {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-md">
+      <div className="app-viewport z-50 flex items-end justify-center bg-black/60 backdrop-blur-md">
         <motion.div
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-          className={`w-full max-w-[440px] rounded-t-[15px] px-6 pt-6 pb-[max(env(safe-area-inset-bottom,0px),24px)] text-left shadow-2xl select-none space-y-4 max-h-[85dvh] overflow-y-auto ${
+          className={`w-full max-w-[440px] rounded-t-[15px] px-6 pt-6 pb-[max(env(safe-area-inset-bottom,0px),24px)] text-left shadow-2xl select-none space-y-4 max-h-[85%] overflow-y-auto ${
             isDark
               ? 'bg-[#1D1D1F] text-[#F5F5F5] border-t border-white/10'
               : 'bg-[#F7F0EE] text-[#141414] border-t border-black/10'

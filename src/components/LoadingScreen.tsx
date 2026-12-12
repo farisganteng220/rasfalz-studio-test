@@ -63,7 +63,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-[99999] bg-[#000000] text-white flex flex-col items-center justify-center select-none overflow-hidden pointer-events-none transition-all duration-400 ease-out ${
+      className={`app-viewport z-[99999] bg-[#000000] text-white flex flex-col items-center justify-center select-none overflow-hidden pointer-events-none transition-all duration-400 ease-out ${
         isCanvasExiting ? 'opacity-0 scale-105' : 'opacity-100 scale-100'
       }`}
       style={{ willChange: 'opacity, transform' }}

@@ -60,14 +60,14 @@ export const AccessibilitySheet = ({ isOpen, onClose, onOpenFullSettings }) => {
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[60] flex flex-col justify-end md:hidden">
+        <div className="app-viewport z-[60] flex flex-col justify-end md:hidden">
           {/* Dim backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         />
 
         {/* Bottom sheet card */}
@@ -76,7 +76,7 @@ export const AccessibilitySheet = ({ isOpen, onClose, onOpenFullSettings }) => {
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-          className="relative z-10 w-full bg-[#F2F2F4] dark:bg-[#1C1C1E] text-[#121312] dark:text-white rounded-t-[15px] p-5 pb-8 border-t border-black/10 dark:border-white/10 shadow-2xl flex flex-col gap-5 select-none transition-colors duration-200"
+          className="relative z-10 w-full bg-[#F2F2F4] dark:bg-[#1C1C1E] text-[#121312] dark:text-white rounded-t-[15px] px-5 pt-5 pb-[max(env(safe-area-inset-bottom,0px),32px)] border-t border-black/10 dark:border-white/10 shadow-2xl flex flex-col gap-5 select-none transition-colors duration-200"
         >
           {/* Top handle pill */}
           <div className="w-10 h-1 bg-black/20 dark:bg-white/20 rounded-full mx-auto" />
