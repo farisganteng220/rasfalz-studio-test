@@ -5,6 +5,7 @@ import {
   renameSync,
   mkdirSync,
   existsSync,
+  createReadStream,
 } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,6 +47,42 @@ const DATA_FILE = process.env.NOTIFICATIONS_FILE
 const NEWS_FILE = process.env.NEWS_FILE
   ? resolve(process.env.NEWS_FILE)
   : resolve(__dirname, 'data/news.json');
+const PORTFOLIO_FILE = process.env.PORTFOLIO_FILE
+  ? resolve(process.env.PORTFOLIO_FILE)
+  : resolve(__dirname, 'data/portfolio.json');
+const PRODUCTS_FILE = process.env.PRODUCTS_FILE
+  ? resolve(process.env.PRODUCTS_FILE)
+  : resolve(__dirname, 'data/products.json');
+const MUSIC_FILE = process.env.MUSIC_FILE
+  ? resolve(process.env.MUSIC_FILE)
+  : resolve(__dirname, 'data/music.json');
+const MEDIA_DIR = process.env.MEDIA_DIR
+  ? resolve(process.env.MEDIA_DIR)
+  : resolve(__dirname, 'data/media');
+
+/** Telegram Bot API only allows bots to download files up to 20 MB. */
+const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
+
+const MEDIA_CONTENT_TYPES = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  m4v: 'video/x-m4v',
+  mkv: 'video/x-matroska',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+};
+
+const MEDIA_URL_RE = /\.(png|jpe?g|webp|gif|avif|mp4|webm|mov|m4v|mkv)(\?.*)?$/i;
+const VIDEO_URL_RE = /\.(mp4|webm|mov|m4v|mkv)(\?.*)?$/i;
 
 const ADMIN_IDS = (process.env.ADMIN_TELEGRAM_IDS || '')
   .split(',')
@@ -85,10 +122,29 @@ const HELP_TEXT = [
   '',
   'Berita aplikasi Berita:',
   'berita: Judul | Deskripsi | Kategori',
+  'Lampirkan foto untuk cover (opsional).',
   'ubah berita: ID | Judul | Deskripsi | Kategori',
-  'daftar berita',
-  'hapus berita <id>',
+  'daftar berita / hapus berita <id>',
   `Kategori: ${NEWS_CATEGORIES}`,
+  '',
+  'Portofolio aplikasi Portfolio:',
+  'portfolio: Judul | Deskripsi | Kategori | Link Akses | Tahun',
+  'WAJIB lampirkan foto/video proyek pada pesan yang sama.',
+  'contoh: portfolio: Aura OS | Rebranding studio | Web | https://aura.studio | 2026',
+  'ubah portfolio: ID | Judul | Deskripsi | Kategori | Link Akses | Tahun',
+  'daftar portfolio / hapus portfolio <id>',
+  '',
+  'Musik aplikasi Music:',
+  'musik: Judul Musik | Artis | Album | Link/ID YouTube Music',
+  'contoh: musik: Resonance | HOME | Odyssey | https://music.youtube.com/watch?v=8GW6sLrK40k',
+  'ubah musik: ID | Judul | Artis | Album | Link/ID YouTube',
+  'daftar musik / hapus musik <id>',
+  '',
+  'Produk & paket aplikasi Shop:',
+  'produk: Nama Produk | Kategori | Harga | Deskripsi',
+  'WAJIB lampirkan foto/video produk pada pesan yang sama.',
+  'ubah produk: ID | Nama | Kategori | Harga | Deskripsi',
+  'daftar produk / hapus produk <id>',
   '',
   'Perintah lain:',
   'daftar  — lihat notifikasi terakhir',
@@ -174,7 +230,7 @@ function newsReadTime(excerpt) {
   return `${Math.max(1, Math.ceil(words / 200))} MIN READ`;
 }
 
-function createNews({ title, excerpt, category }) {
+function createNews({ title, excerpt, category, coverImage }) {
   const articles = readNews();
   const now = new Date();
   const article = {
@@ -184,7 +240,7 @@ function createNews({ title, excerpt, category }) {
     category,
     date: formatNewsDate(now),
     readTime: newsReadTime(excerpt),
-    coverImage: '',
+    coverImage: coverImage || '',
     bentoType: 'square-1x1',
     isFresh: true,
     content: excerpt,
@@ -194,7 +250,7 @@ function createNews({ title, excerpt, category }) {
   return article;
 }
 
-function updateNews(id, { title, excerpt, category }) {
+function updateNews(id, { title, excerpt, category, coverImage }) {
   const articles = readNews();
   const index = articles.findIndex((article) => article.id === id);
   if (index === -1) return null;
@@ -205,12 +261,178 @@ function updateNews(id, { title, excerpt, category }) {
     category,
     readTime: newsReadTime(excerpt),
     content: excerpt,
+    ...(coverImage ? { coverImage } : {}),
     updatedAt: new Date().toISOString(),
   };
   const next = [...articles];
   next[index] = updated;
   writeNews(sortNews(next));
   return updated;
+}
+
+/* ------------------------------------------------------------------ */
+/* Generic stores (portfolio, produk, musik)                           */
+/* ------------------------------------------------------------------ */
+
+function readStore(file) {
+  try {
+    if (!existsSync(file)) return [];
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error(`[store] failed to read ${file}:`, error.message);
+    return [];
+  }
+}
+
+function writeStore(file, items) {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, JSON.stringify(items, null, 2), 'utf8');
+  renameSync(tmp, file);
+}
+
+function sortByCreated(items) {
+  return [...items].sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+}
+
+function newId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function createPortfolio({ title, description, category, liveUrl, year, mediaUrl, mediaKind }) {
+  const items = readStore(PORTFOLIO_FILE);
+  const isVideo = mediaKind === 'video';
+  const item = {
+    id: newId('portfolio'),
+    title,
+    description,
+    category,
+    year,
+    liveUrl,
+    coverImage: isVideo ? '' : mediaUrl,
+    ...(isVideo ? { videoUrl: mediaUrl } : {}),
+    mediaType: isVideo ? 'video' : 'image',
+    createdAt: new Date().toISOString(),
+  };
+  writeStore(PORTFOLIO_FILE, sortByCreated([item, ...items]));
+  return item;
+}
+
+function updatePortfolio(id, { title, description, category, liveUrl, year, mediaUrl, mediaKind }) {
+  const items = readStore(PORTFOLIO_FILE);
+  const index = items.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+  const previous = items[index];
+  const nextMedia = mediaUrl
+    ? { coverImage: mediaKind === 'video' ? '' : mediaUrl, videoUrl: mediaKind === 'video' ? mediaUrl : undefined, mediaType: mediaKind }
+    : {};
+  const updated = {
+    ...previous,
+    title,
+    description,
+    category,
+    liveUrl,
+    year,
+    ...nextMedia,
+    updatedAt: new Date().toISOString(),
+  };
+  if (!updated.videoUrl) delete updated.videoUrl;
+  const next = [...items];
+  next[index] = updated;
+  writeStore(PORTFOLIO_FILE, sortByCreated(next));
+  return updated;
+}
+
+function createProduct({ name, category, price, description, mediaUrl, mediaKind }) {
+  const items = readStore(PRODUCTS_FILE);
+  const isVideo = mediaKind === 'video';
+  const item = {
+    id: newId('produk'),
+    name,
+    category,
+    price,
+    description,
+    coverImage: isVideo ? '' : mediaUrl,
+    ...(isVideo ? { videoUrl: mediaUrl } : {}),
+    mediaType: isVideo ? 'video' : 'image',
+    createdAt: new Date().toISOString(),
+  };
+  writeStore(PRODUCTS_FILE, sortByCreated([item, ...items]));
+  return item;
+}
+
+function updateProduct(id, { name, category, price, description, mediaUrl, mediaKind }) {
+  const items = readStore(PRODUCTS_FILE);
+  const index = items.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+  const previous = items[index];
+  const nextMedia = mediaUrl
+    ? { coverImage: mediaKind === 'video' ? '' : mediaUrl, videoUrl: mediaKind === 'video' ? mediaUrl : undefined, mediaType: mediaKind }
+    : {};
+  const updated = {
+    ...previous,
+    name,
+    category,
+    price,
+    description,
+    ...nextMedia,
+    updatedAt: new Date().toISOString(),
+  };
+  if (!updated.videoUrl) delete updated.videoUrl;
+  const next = [...items];
+  next[index] = updated;
+  writeStore(PRODUCTS_FILE, sortByCreated(next));
+  return updated;
+}
+
+function createMusic({ title, artist, album, youtubeId, coverUrl }) {
+  const items = readStore(MUSIC_FILE);
+  const item = {
+    id: newId('music'),
+    title,
+    artist,
+    album,
+    youtubeId,
+    youtubeUrl: `https://music.youtube.com/watch?v=${youtubeId}`,
+    coverUrl: coverUrl || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+    duration: 0,
+    createdAt: new Date().toISOString(),
+  };
+  writeStore(MUSIC_FILE, sortByCreated([item, ...items]));
+  return item;
+}
+
+function updateMusic(id, { title, artist, album, youtubeId, coverUrl }) {
+  const items = readStore(MUSIC_FILE);
+  const index = items.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+  const updated = {
+    ...items[index],
+    title,
+    artist,
+    album,
+    youtubeId,
+    youtubeUrl: `https://music.youtube.com/watch?v=${youtubeId}`,
+    coverUrl: coverUrl || items[index].coverUrl || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+    updatedAt: new Date().toISOString(),
+  };
+  const next = [...items];
+  next[index] = updated;
+  writeStore(MUSIC_FILE, sortByCreated(next));
+  return updated;
+}
+
+function deleteFromStore(file, id) {
+  const items = readStore(file);
+  if (!items.some((item) => item.id === id)) return false;
+  writeStore(
+    file,
+    items.filter((item) => item.id !== id)
+  );
+  return true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -243,6 +465,122 @@ async function sendTelegramReply(chatId, body) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Media uploads                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Pick the photo/video/document attached to a Telegram message. */
+function pickMessageMedia(message) {
+  if (Array.isArray(message.photo) && message.photo.length) {
+    const largest = message.photo[message.photo.length - 1];
+    return { fileId: largest.file_id, kind: 'image' };
+  }
+  if (message.video) return { fileId: message.video.file_id, kind: 'video' };
+  if (message.animation) return { fileId: message.animation.file_id, kind: 'video' };
+  if (message.document) {
+    const mime = String(message.document.mime_type || '');
+    if (mime.startsWith('image/')) return { fileId: message.document.file_id, kind: 'image' };
+    if (mime.startsWith('video/')) return { fileId: message.document.file_id, kind: 'video' };
+  }
+  return null;
+}
+
+/** Download the attached media to MEDIA_DIR and return its public path. */
+async function saveTelegramMedia(message) {
+  const candidate = pickMessageMedia(message);
+  if (!candidate) return null;
+
+  const file = await callTelegram('getFile', { file_id: candidate.fileId });
+  if (!file?.file_path) throw new Error('Telegram tidak mengembalikan file.');
+  if (typeof file.file_size === 'number' && file.file_size > MAX_MEDIA_BYTES) {
+    throw new Error('Ukuran file lebih dari 20 MB. Kompres dulu atau gunakan URL media.');
+  }
+
+  const response = await fetch(`${API_BASE}/file/bot${BOT_TOKEN}/${file.file_path}`);
+  if (!response.ok) throw new Error(`Gagal mengunduh media (HTTP ${response.status}).`);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.byteLength > MAX_MEDIA_BYTES) {
+    throw new Error('Ukuran file lebih dari 20 MB. Kompres dulu atau gunakan URL media.');
+  }
+
+  const rawExt = (file.file_path.match(/\.([A-Za-z0-9]+)$/)?.[1] || '').toLowerCase();
+  const ext = MEDIA_CONTENT_TYPES[rawExt]
+    ? rawExt
+    : candidate.kind === 'video'
+      ? 'mp4'
+      : 'jpg';
+  const name = `media-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  mkdirSync(MEDIA_DIR, { recursive: true });
+  writeFileSync(resolve(MEDIA_DIR, name), buffer);
+  return { url: `/media/${name}`, kind: candidate.kind };
+}
+
+function mediaKindFromUrl(url) {
+  return VIDEO_URL_RE.test(url) ? 'video' : 'image';
+}
+
+function extractYouTubeId(value) {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  const patterns = [
+    /[?&]v=([A-Za-z0-9_-]{11})/,
+    /youtu\.be\/([A-Za-z0-9_-]{11})/,
+    /\/embed\/([A-Za-z0-9_-]{11})/,
+    /\/shorts\/([A-Za-z0-9_-]{11})/,
+    /\/live\/([A-Za-z0-9_-]{11})/,
+  ];
+  for (const pattern of patterns) {
+    const match = trimmed.match(pattern);
+    if (match) return match[1];
+  }
+  return '';
+}
+
+function normalizeUrl(value) {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
+  return '';
+}
+
+/** Judul | Deskripsi | Kategori | [media URL] | Link | Tahun (urutan fleksibel untuk 3 field terakhir). */
+function parsePortfolioFields(raw) {
+  const parts = raw.split('|').map((part) => part.trim());
+  if (parts.length < 4) return null;
+  const [title, description, category] = parts;
+  const extras = parts.slice(3);
+
+  let mediaHint = '';
+  const mediaIndex = extras.findIndex((item) => MEDIA_URL_RE.test(item));
+  if (mediaIndex !== -1) mediaHint = extras.splice(mediaIndex, 1)[0];
+
+  let year = '';
+  const yearIndex = extras.findIndex((item) => /^(19|20)\d{2}$/.test(item));
+  if (yearIndex !== -1) year = extras.splice(yearIndex, 1)[0];
+
+  const liveUrl = extras.map(normalizeUrl).find(Boolean) || '';
+  if (!title || !description || !category) return null;
+  return { title, description, category, year, liveUrl, mediaHint };
+}
+
+/** Nama | Kategori | Harga | [media URL] | Deskripsi. */
+function parseProductFields(raw) {
+  const parts = raw.split('|').map((part) => part.trim());
+  if (parts.length < 3) return null;
+  const [name, category, price] = parts;
+  const extras = parts.slice(3);
+
+  let mediaHint = '';
+  const mediaIndex = extras.findIndex((item) => MEDIA_URL_RE.test(item));
+  if (mediaIndex !== -1) mediaHint = extras.splice(mediaIndex, 1)[0];
+
+  const description = extras.filter(Boolean).join(' | ');
+  if (!name || !category || !price) return null;
+  return { name, category, price, description, mediaHint };
+}
+
 /** Accept "daftar", "/daftar", and "/daftar@MyBot". */
 function normalizeCommand(text) {
   const trimmed = text.trim();
@@ -260,14 +598,33 @@ function parseCommand(text) {
 
   if (/^(bantuan|help|start)$/.test(lower)) return { type: 'help' };
   if (/^(daftar|list)$/.test(lower)) return { type: 'list' };
-  if (/^daftar\s+berita$/i.test(lower)) return { type: 'news_list' };
   if (/^id$/.test(lower)) return { type: 'id' };
 
-  const deleteNewsMatch = trimmed.match(/^hapus\s+berita\s+(\S+)/i);
-  if (deleteNewsMatch) return { type: 'news_delete', id: deleteNewsMatch[1] };
+  const listMatch = trimmed.match(/^daftar\s+(.+)$/i);
+  if (listMatch) {
+    const target = listMatch[1].trim().toLowerCase();
+    if (/^(berita|news)$/.test(target)) return { type: 'news_list' };
+    if (/^(portfolio|portofolio|karya)$/.test(target)) return { type: 'portfolio_list' };
+    if (/^(produk|product|paket)$/.test(target)) return { type: 'product_list' };
+    if (/^(musik|music|lagu)$/.test(target)) return { type: 'music_list' };
+  }
 
-  const deleteMatch = trimmed.match(/^hapus\s+(\S+)/i);
-  if (deleteMatch) return { type: 'delete', id: deleteMatch[1] };
+  const deleteTarget = trimmed.match(/^hapus\s+(.+)$/i);
+  if (deleteTarget) {
+    const target = deleteTarget[1].match(
+      /^(berita|news|portfolio|portofolio|karya|produk|product|paket|musik|music|lagu)\s+(\S+)$/i
+    );
+    if (target) {
+      const kind = target[1].toLowerCase();
+      const id = target[2];
+      if (/^(berita|news)$/.test(kind)) return { type: 'news_delete', id };
+      if (/^(portfolio|portofolio|karya)$/.test(kind)) return { type: 'portfolio_delete', id };
+      if (/^(produk|product|paket)$/.test(kind)) return { type: 'product_delete', id };
+      return { type: 'music_delete', id };
+    }
+    const id = deleteTarget[1].match(/^(\S+)$/);
+    if (id) return { type: 'delete', id: id[1] };
+  }
 
   const updateNewsMatch = trimmed.match(/^(?:ubah|edit)\s+berita\s*[:-]?\s*([\s\S]+)$/i);
   if (updateNewsMatch) {
@@ -281,6 +638,42 @@ function parseCommand(text) {
     return { type: 'news_invalid_update' };
   }
 
+  const updatePortfolioMatch = trimmed.match(
+    /^(?:ubah|edit)\s+(?:portfolio|portofolio|karya)\s*[:-]?\s*([\s\S]+)$/i
+  );
+  if (updatePortfolioMatch) {
+    const fields = updatePortfolioMatch[1].split('|').map((part) => part.trim());
+    const id = fields.shift();
+    const parsed = parsePortfolioFields(fields.join(' | '));
+    if (id && parsed) return { type: 'portfolio_update', id, ...parsed };
+    return { type: 'portfolio_invalid_update' };
+  }
+
+  const updateProductMatch = trimmed.match(
+    /^(?:ubah|edit)\s+(?:produk|product|paket)\s*[:-]?\s*([\s\S]+)$/i
+  );
+  if (updateProductMatch) {
+    const fields = updateProductMatch[1].split('|').map((part) => part.trim());
+    const id = fields.shift();
+    const parsed = parseProductFields(fields.join(' | '));
+    if (id && parsed) return { type: 'product_update', id, ...parsed };
+    return { type: 'product_invalid_update' };
+  }
+
+  const updateMusicMatch = trimmed.match(
+    /^(?:ubah|edit)\s+(?:musik|music|lagu)\s*[:-]?\s*([\s\S]+)$/i
+  );
+  if (updateMusicMatch) {
+    const [id, title, artist, album, linkRaw] = updateMusicMatch[1]
+      .split('|')
+      .map((part) => part.trim());
+    const youtubeId = extractYouTubeId(linkRaw);
+    if (id && title && artist && album && youtubeId) {
+      return { type: 'music_update', id, title, artist, album, youtubeId };
+    }
+    return { type: 'music_invalid_update' };
+  }
+
   const newsMatch = trimmed.match(/^berita\b\s*[:-]?\s*([\s\S]+)$/i);
   if (newsMatch) {
     const [title, excerpt, categoryRaw] = newsMatch[1]
@@ -291,6 +684,32 @@ function parseCommand(text) {
       return { type: 'news_publish', title, excerpt, category };
     }
     return { type: 'news_invalid_publish' };
+  }
+
+  const portfolioMatch = trimmed.match(/^(?:portfolio|portofolio|karya)\b\s*[:-]?\s*([\s\S]+)$/i);
+  if (portfolioMatch) {
+    const parsed = parsePortfolioFields(portfolioMatch[1]);
+    if (parsed) return { type: 'portfolio_publish', ...parsed };
+    return { type: 'portfolio_invalid_publish' };
+  }
+
+  const productMatch = trimmed.match(/^(?:produk|product|paket)\b\s*[:-]?\s*([\s\S]+)$/i);
+  if (productMatch) {
+    const parsed = parseProductFields(productMatch[1]);
+    if (parsed) return { type: 'product_publish', ...parsed };
+    return { type: 'product_invalid_publish' };
+  }
+
+  const musicMatch = trimmed.match(/^(?:musik|music|lagu)\b\s*[:-]?\s*([\s\S]+)$/i);
+  if (musicMatch) {
+    const [title, artist, album, linkRaw] = musicMatch[1]
+      .split('|')
+      .map((part) => part.trim());
+    const youtubeId = extractYouTubeId(linkRaw);
+    if (title && artist && album && youtubeId) {
+      return { type: 'music_publish', title, artist, album, youtubeId };
+    }
+    return { type: 'music_invalid_publish' };
   }
 
   const publishMatch = trimmed.match(/^([a-zA-Z]+)\s*[:-]\s*([\s\S]+)$/);
@@ -309,7 +728,7 @@ function parseCommand(text) {
   return { type: 'unknown' };
 }
 
-async function handleAdminMessage({ chatId, userId, text }) {
+async function handleAdminMessage({ chatId, userId, text, message }) {
   const command = parseCommand(text);
 
   if (command.type === 'id') {
@@ -344,8 +763,46 @@ async function handleAdminMessage({ chatId, userId, text }) {
     return;
   }
 
+  if (command.type === 'portfolio_list') {
+    const projects = sortByCreated(readStore(PORTFOLIO_FILE)).slice(0, 5);
+    const body = projects.length
+      ? projects
+          .map((item) => `• ${item.title} (${item.year || '-'}) (${item.id})`)
+          .join('\n')
+      : 'Belum ada portofolio di aplikasi Portfolio.';
+    await sendTelegramReply(chatId, body);
+    return;
+  }
+
+  if (command.type === 'product_list') {
+    const products = sortByCreated(readStore(PRODUCTS_FILE)).slice(0, 5);
+    const body = products.length
+      ? products
+          .map((item) => `• [${item.category}] ${item.name} — ${item.price} (${item.id})`)
+          .join('\n')
+      : 'Belum ada produk di aplikasi Shop.';
+    await sendTelegramReply(chatId, body);
+    return;
+  }
+
+  if (command.type === 'music_list') {
+    const tracks = sortByCreated(readStore(MUSIC_FILE)).slice(0, 5);
+    const body = tracks.length
+      ? tracks
+          .map((item) => `• ${item.title} — ${item.artist} (${item.id})`)
+          .join('\n')
+      : 'Belum ada musik tambahan di aplikasi Music.';
+    await sendTelegramReply(chatId, body);
+    return;
+  }
+
   if (command.type === 'news_publish') {
-    const article = createNews(command);
+    const media = await saveTelegramMedia(message);
+    if (media && media.kind === 'video') {
+      await sendTelegramReply(chatId, 'Berita hanya mendukung gambar sebagai cover. Kirim foto, bukan video.');
+      return;
+    }
+    const article = createNews({ ...command, coverImage: media?.url || '' });
     await sendTelegramReply(
       chatId,
       `Berita tersimpan di aplikasi Berita.\n[${article.category}] ${article.title}\nID: ${article.id}`
@@ -353,8 +810,194 @@ async function handleAdminMessage({ chatId, userId, text }) {
     return;
   }
 
+  if (command.type === 'portfolio_publish') {
+    const media = await saveTelegramMedia(message);
+    const mediaUrl = media?.url || command.mediaHint || '';
+    if (!mediaUrl) {
+      await sendTelegramReply(
+        chatId,
+        'Portofolio wajib menyertakan foto atau video.\nFormat: portfolio: Judul | Deskripsi | Kategori | Link Akses | Tahun\nLampirkan media pada pesan yang sama.'
+      );
+      return;
+    }
+    if (!command.liveUrl) {
+      await sendTelegramReply(
+        chatId,
+        'Link akses portofolio wajib diisi.\nFormat: portfolio: Judul | Deskripsi | Kategori | https://link | Tahun'
+      );
+      return;
+    }
+    const project = createPortfolio({
+      ...command,
+      year: command.year || String(new Date().getFullYear()),
+      mediaUrl,
+      mediaKind: media?.kind || mediaKindFromUrl(mediaUrl),
+    });
+    await sendTelegramReply(
+      chatId,
+      `Portofolio tersimpan.\n${project.title} (${project.year})\nID: ${project.id}`
+    );
+    return;
+  }
+
+  if (command.type === 'product_publish') {
+    const media = await saveTelegramMedia(message);
+    const mediaUrl = media?.url || command.mediaHint || '';
+    if (!mediaUrl) {
+      await sendTelegramReply(
+        chatId,
+        'Produk/paket wajib menyertakan foto atau video.\nFormat: produk: Nama | Kategori | Harga | Deskripsi\nLampirkan media pada pesan yang sama.'
+      );
+      return;
+    }
+    const product = createProduct({
+      ...command,
+      mediaUrl,
+      mediaKind: media?.kind || mediaKindFromUrl(mediaUrl),
+    });
+    await sendTelegramReply(
+      chatId,
+      `Produk tersimpan di aplikasi Shop.\n[${product.category}] ${product.name} — ${product.price}\nID: ${product.id}`
+    );
+    return;
+  }
+
+  if (command.type === 'music_publish') {
+    const media = await saveTelegramMedia(message);
+    const track = createMusic({ ...command, coverUrl: media?.url || '' });
+    await sendTelegramReply(
+      chatId,
+      `Musik tersimpan di aplikasi Music.\n${track.title} — ${track.artist}\nYouTube ID: ${track.youtubeId}\nID: ${track.id}`
+    );
+    return;
+  }
+
+  if (command.type === 'portfolio_update') {
+    const media = await saveTelegramMedia(message);
+    const project = updatePortfolio(command.id, {
+      ...command,
+      year: command.year || String(new Date().getFullYear()),
+      mediaUrl: media?.url || command.mediaHint || '',
+      mediaKind: media?.kind || mediaKindFromUrl(command.mediaHint || ''),
+    });
+    if (!project) {
+      await sendTelegramReply(chatId, `Portofolio ${command.id} tidak ditemukan.`);
+      return;
+    }
+    await sendTelegramReply(chatId, `Portofolio diperbarui.\n${project.title} (${project.year})\nID: ${project.id}`);
+    return;
+  }
+
+  if (command.type === 'product_update') {
+    const media = await saveTelegramMedia(message);
+    const product = updateProduct(command.id, {
+      ...command,
+      mediaUrl: media?.url || command.mediaHint || '',
+      mediaKind: media?.kind || mediaKindFromUrl(command.mediaHint || ''),
+    });
+    if (!product) {
+      await sendTelegramReply(chatId, `Produk ${command.id} tidak ditemukan.`);
+      return;
+    }
+    await sendTelegramReply(
+      chatId,
+      `Produk diperbarui.\n[${product.category}] ${product.name} — ${product.price}\nID: ${product.id}`
+    );
+    return;
+  }
+
+  if (command.type === 'music_update') {
+    const media = await saveTelegramMedia(message);
+    const track = updateMusic(command.id, { ...command, coverUrl: media?.url || '' });
+    if (!track) {
+      await sendTelegramReply(chatId, `Musik ${command.id} tidak ditemukan.`);
+      return;
+    }
+    await sendTelegramReply(
+      chatId,
+      `Musik diperbarui.\n${track.title} — ${track.artist}\nYouTube ID: ${track.youtubeId}\nID: ${track.id}`
+    );
+    return;
+  }
+
+  if (command.type === 'portfolio_delete') {
+    if (!deleteFromStore(PORTFOLIO_FILE, command.id)) {
+      await sendTelegramReply(chatId, `Portofolio ${command.id} tidak ditemukan.`);
+      return;
+    }
+    await sendTelegramReply(chatId, `Portofolio ${command.id} dihapus.`);
+    return;
+  }
+
+  if (command.type === 'product_delete') {
+    if (!deleteFromStore(PRODUCTS_FILE, command.id)) {
+      await sendTelegramReply(chatId, `Produk ${command.id} tidak ditemukan.`);
+      return;
+    }
+    await sendTelegramReply(chatId, `Produk ${command.id} dihapus.`);
+    return;
+  }
+
+  if (command.type === 'music_delete') {
+    if (!deleteFromStore(MUSIC_FILE, command.id)) {
+      await sendTelegramReply(chatId, `Musik ${command.id} tidak ditemukan.`);
+      return;
+    }
+    await sendTelegramReply(chatId, `Musik ${command.id} dihapus.`);
+    return;
+  }
+
+  if (command.type === 'portfolio_invalid_publish') {
+    await sendTelegramReply(
+      chatId,
+      'Format: portfolio: Judul | Deskripsi | Kategori | Link Akses | Tahun\nLampirkan foto/video pada pesan yang sama.'
+    );
+    return;
+  }
+
+  if (command.type === 'portfolio_invalid_update') {
+    await sendTelegramReply(
+      chatId,
+      'Format: ubah portfolio: ID | Judul | Deskripsi | Kategori | Link Akses | Tahun'
+    );
+    return;
+  }
+
+  if (command.type === 'product_invalid_publish') {
+    await sendTelegramReply(
+      chatId,
+      'Format: produk: Nama | Kategori | Harga | Deskripsi\nLampirkan foto/video pada pesan yang sama.'
+    );
+    return;
+  }
+
+  if (command.type === 'product_invalid_update') {
+    await sendTelegramReply(chatId, 'Format: ubah produk: ID | Nama | Kategori | Harga | Deskripsi');
+    return;
+  }
+
+  if (command.type === 'music_invalid_publish') {
+    await sendTelegramReply(
+      chatId,
+      'Format: musik: Judul | Artis | Album | Link/ID YouTube Music\nLink YouTube harus valid.'
+    );
+    return;
+  }
+
+  if (command.type === 'music_invalid_update') {
+    await sendTelegramReply(
+      chatId,
+      'Format: ubah musik: ID | Judul | Artis | Album | Link/ID YouTube'
+    );
+    return;
+  }
+
   if (command.type === 'news_update') {
-    const article = updateNews(command.id, command);
+    const media = await saveTelegramMedia(message);
+    const article = updateNews(command.id, {
+      ...command,
+      ...(media ? { coverImage: media.url } : {}),
+    });
     if (!article) {
       await sendTelegramReply(chatId, `Berita ${command.id} tidak ditemukan.`);
       return;
@@ -416,13 +1059,14 @@ async function handleAdminMessage({ chatId, userId, text }) {
 
 async function handleUpdate(update) {
   const message = update.message;
-  if (!message?.text) return;
+  const text = message?.text || message?.caption;
+  if (!message || !text) return;
 
   const chatId = message.chat?.id;
   const userId = String(message.from?.id ?? '');
   if (chatId === undefined) return;
 
-  const command = parseCommand(message.text);
+  const command = parseCommand(text);
 
   // /id is safe for anyone and helps the owner find their numeric ID.
   if (command.type === 'id') {
@@ -442,7 +1086,7 @@ async function handleUpdate(update) {
   }
 
   try {
-    await handleAdminMessage({ chatId, userId, text: message.text });
+    await handleAdminMessage({ chatId, userId, text, message });
   } catch (error) {
     console.error('[telegram] handler error:', error.message);
     await sendTelegramReply(chatId, 'Gagal memproses perintah. Coba lagi.');
@@ -527,6 +1171,38 @@ const server = createServer((req, res) => {
     return;
   }
 
+  const storeRoutes = {
+    '/api/portfolio': PORTFOLIO_FILE,
+    '/api/products': PRODUCTS_FILE,
+    '/api/music': MUSIC_FILE,
+  };
+  if (req.method === 'GET' && storeRoutes[url.pathname]) {
+    res.setHeader('Cache-Control', 'no-store');
+    sendJson(res, 200, sortByCreated(readStore(storeRoutes[url.pathname])));
+    return;
+  }
+
+  if (req.method === 'GET' && url.pathname.startsWith('/media/')) {
+    const name = decodeURIComponent(url.pathname.slice('/media/'.length));
+    if (!name || name.includes('/') || name.includes('\\') || name.includes('..')) {
+      sendJson(res, 400, { error: 'invalid media path' });
+      return;
+    }
+    const filePath = resolve(MEDIA_DIR, name);
+    if (!existsSync(filePath)) {
+      sendJson(res, 404, { error: 'media not found' });
+      return;
+    }
+    const ext = name.split('.').pop().toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MEDIA_CONTENT_TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Access-Control-Allow-Origin': '*',
+    });
+    createReadStream(filePath).pipe(res);
+    return;
+  }
+
   sendJson(res, 404, { error: 'not found' });
 });
 
@@ -534,6 +1210,10 @@ server.listen(PORT, () => {
   console.log(`[server] listening on http://localhost:${PORT}`);
   console.log(`[server] notifications file: ${DATA_FILE}`);
   console.log(`[server] news file: ${NEWS_FILE}`);
+  console.log(`[server] portfolio file: ${PORTFOLIO_FILE}`);
+  console.log(`[server] products file: ${PRODUCTS_FILE}`);
+  console.log(`[server] music file: ${MUSIC_FILE}`);
+  console.log(`[server] media dir: ${MEDIA_DIR}`);
   if (!BOT_TOKEN) {
     console.warn('[server] TELEGRAM_BOT_TOKEN is not set – bot polling is disabled');
   }

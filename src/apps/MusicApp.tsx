@@ -19,6 +19,7 @@ import {
   Library,
 } from 'lucide-react';
 import { useAudioStore } from '../store/useAudioStore';
+import { fetchServerMusic } from '../lib/serverContent';
 import { useSidebarStore } from '../store/useSidebarStore';
 import { useBreakpoint } from '../utils/useBreakpoint';
 import { AppShell } from '../components/shell/AppShell';
@@ -83,9 +84,28 @@ export const MusicApp: React.FC = () => {
     toggleMute,
     toggleShuffle,
     toggleRepeat,
+    syncServerTracks,
   } = useAudioStore();
 
   const { activeContextualItem, setActiveContextual } = useSidebarStore();
+
+  // Music added/edited from the Telegram bot.
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const tracks = await fetchServerMusic();
+      if (active) syncServerTracks(tracks);
+    };
+    void load();
+    const interval = window.setInterval(() => void load(), 30000);
+    const onFocus = () => void load();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [syncServerTracks]);
 
   // Active view: 'queue' (Now Playing View) | 'library' (Clean Tracklist) | 'recent'
   const activeView = useMemo(() => {
@@ -386,7 +406,7 @@ export const MusicApp: React.FC = () => {
                       </div>
 
                       <span className={`shrink-0 font-mono text-[11px] tabular-nums ${MUTED}`}>
-                        {formatSeconds(track.duration)}
+                        {track.duration > 0 ? formatSeconds(track.duration) : '—'}
                       </span>
 
                       <button

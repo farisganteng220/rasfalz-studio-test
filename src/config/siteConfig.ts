@@ -205,9 +205,11 @@ export interface VisualIdentityConfig {
 export interface ProjectItem {
   id: string;
   title: string;
+  description?: string;
   category: string;
   year: string;
   coverImage: string;
+  videoUrl?: string;
   liveUrl?: string;
   featured?: boolean;
 }
@@ -224,6 +226,7 @@ export interface ShopProduct {
   category: string; // Misal: "Digital Assets", "UI Kits", "Merchandise"
   price: string;    // Misal: "Rp 450.000" atau "$29"
   coverImage: string;
+  videoUrl?: string;
   description?: string;
   featured?: boolean;
 }

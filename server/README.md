@@ -58,7 +58,9 @@ VITE_NOTIFICATIONS_API=https://<domain-server-anda>
 
 Jika variabel ini kosong, website tetap memakai notifikasi lokal dan tombol **Kelola** di aplikasi tetap muncul. Jika diisi, daftar notifikasi diambil dari server dan pengelolaan dilakukan lewat bot Telegram.
 
-Server tetap perlu bisa diakses browser (untuk `GET /api/notifications`), tetapi bot sendiri tidak membutuhkan webhook publik.
+Server yang sama juga menyajikan `GET /api/news`, `GET /api/portfolio`, `GET /api/products`, `GET /api/music`, dan file media di `GET /media/<nama-file>`. Aplikasi Berita, Portfolio, Shop, dan Music mengambil data ini otomatis (refresh 30 detik + saat tab kembali aktif).
+
+Server tetap perlu bisa diakses browser (untuk endpoint `GET` di atas), tetapi bot sendiri tidak membutuhkan webhook publik.
 
 ## 4. Deploy server bot (Jalur A)
 
@@ -113,8 +115,9 @@ Service berhenti sampai siklus berikutnya (**volume dan datanya tetap aman**), l
 ### Hal yang sering bikin gagal
 
 - **Hanya boleh satu instance bot berjalan.** Dua proses polling memicu `Conflict: terminated by other getUpdates request`. Matikan server lokal (`npm run server`) setelah versi online hidup.
-- **Volume harus di-mount ke `/data`.** Image sudah mengarahkan `NOTIFICATIONS_FILE=/data/notifications.json` dan `NEWS_FILE=/data/news.json`.
-- **Volume baru mulai kosong.** Notifikasi/berita yang dulu dibuat di lokal tidak ikut pindah; kirim ulang lewat bot.
+- **Volume harus di-mount ke `/data`.** Image sudah mengarahkan `NOTIFICATIONS_FILE`, `NEWS_FILE`, `PORTFOLIO_FILE`, `PRODUCTS_FILE`, `MUSIC_FILE`, dan `MEDIA_DIR` ke `/data`.
+- **Volume baru mulai kosong.** Notifikasi/berita/portofolio/produk/musik yang dulu dibuat di lokal tidak ikut pindah; kirim ulang lewat bot.
+- **Perhatikan ukuran volume.** Free plan Railway hanya 0.5 GB, dan foto/video hasil upload bot ikut tersimpan di `/data/media`. Video besar cepat menghabiskan kuota; kompres dulu atau pakai URL media publik.
 - **HTTPS wajib.** Browser memblokir `http://` dari situs `https://`. Semua host di atas memberi HTTPS otomatis.
 
 ## 5. Deploy website
@@ -126,7 +129,7 @@ VITE_NOTIFICATIONS_API=https://bot-anda.up.railway.app
 VITE_CONTENT_API=https://bot-anda.up.railway.app
 ```
 
-`VITE_CONTENT_API` opsional — jika kosong, aplikasi Berita memakai `VITE_NOTIFICATIONS_API`.
+`VITE_CONTENT_API` opsional — jika kosong, semua aplikasi memakai `VITE_NOTIFICATIONS_API`. Keduanya dipakai oleh Berita, Portfolio, Shop, dan Music.
 
 ## Perintah Telegram
 
@@ -164,6 +167,63 @@ ubah berita: news-abc123 | Rilis Sistem V2.1 | Perbaikan performa. | Design
 ```
 
 Berita yang ditambahkan lewat bot disimpan di `server/data/news.json` dan disajikan lewat `GET /api/news`. Aplikasi Berita mengambil data ini otomatis.
+
+**Gambar cover:** lampirkan foto pada pesan yang sama dengan perintah. Saat mengubah berita, cover lama tetap dipakai jika tidak ada foto baru.
+
+### Portofolio aplikasi Portfolio
+
+```
+portfolio: Judul | Deskripsi | Kategori | Link Akses | Tahun
+ubah portfolio: ID | Judul | Deskripsi | Kategori | Link Akses | Tahun
+daftar portfolio
+hapus portfolio <id>
+```
+
+Foto **atau video** wajib dilampirkan pada pesan yang sama, dan link akses wajib diisi. Tahun opsional (default tahun berjalan).
+
+Contoh:
+
+```
+portfolio: Aura OS | Rebranding studio | Web | https://aura.studio | 2026
+```
+
+### Musik aplikasi Music
+
+```
+musik: Judul Musik | Artis | Album | Link/ID YouTube Music
+ubah musik: ID | Judul | Artis | Album | Link/ID YouTube
+daftar musik
+hapus musik <id>
+```
+
+Link YouTube (biasa, `youtu.be`, atau YouTube Music) otomatis diubah menjadi **video ID** untuk pemutar musik. Lampirkan foto jika ingin cover khusus; jika tidak, cover memakai thumbnail YouTube.
+
+Contoh:
+
+```
+musik: Resonance | HOME | Odyssey | https://music.youtube.com/watch?v=8GW6sLrK40k
+```
+
+### Produk & paket aplikasi Shop
+
+```
+produk: Nama Produk | Kategori | Harga | Deskripsi
+ubah produk: ID | Nama | Kategori | Harga | Deskripsi
+daftar produk
+hapus produk <id>
+```
+
+Foto **atau video** produk wajib dilampirkan pada pesan yang sama.
+
+Contoh:
+
+```
+produk: Aura UI Kit | UI Kits | Rp 450.000 | Komponen React siap pakai.
+```
+
+### Media (foto/video)
+
+Media yang dilampirkan diunduh bot ke `MEDIA_DIR` (default `server/data/media`, di Docker `/data/media`) lalu disajikan di `GET /media/<nama-file>`. Batas unduhan bot Telegram adalah **20 MB** per file; jika lebih, kompres dulu atau gunakan URL media publik di kolom media.
 
 ### Lainnya
 

@@ -15,6 +15,7 @@ import {
   Package,
 } from 'lucide-react';
 import { siteConfig, ShopProduct } from '../config/siteConfig';
+import { fetchServerProducts } from '../lib/serverContent';
 import { AppShell } from '../components/shell/AppShell';
 import { useSidebarStore } from '../store/useSidebarStore';
 import { useDeviceStore } from '../store/useDeviceStore';
@@ -212,8 +213,30 @@ export const ShopApp: React.FC = () => {
   // State: Clipboard Feedback
   const [copiedItem, setCopiedItem] = useState<string | null>(null);
 
-  // Products from siteConfig.shop.products
-  const products = siteConfig.shop.products;
+  // Products & packages added from the Telegram bot, merged with the static catalog.
+  const [serverProducts, setServerProducts] = useState<ShopProduct[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const items = await fetchServerProducts();
+      if (active) setServerProducts(items);
+    };
+    void load();
+    const interval = window.setInterval(() => void load(), 30000);
+    const onFocus = () => void load();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
+
+  const products = useMemo(() => {
+    const seen = new Set(serverProducts.map((product) => product.id));
+    return [...serverProducts, ...siteConfig.shop.products.filter((product) => !seen.has(product.id))];
+  }, [serverProducts]);
 
   const copyToClipboard = (text: string, id: string) => {
     playHapticClick?.();
@@ -287,12 +310,24 @@ export const ShopApp: React.FC = () => {
                       <div
                         className={`aspect-square w-full overflow-hidden bg-neutral-100 dark:bg-[#161618] ${PANEL}`}
                       >
-                        <img
-                          src={product.coverImage}
-                          alt={product.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-opacity duration-300 group-hover:opacity-90"
-                        />
+                        {product.videoUrl ? (
+                          <video
+                            src={product.videoUrl}
+                            poster={product.coverImage || undefined}
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            className="h-full w-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                          />
+                        ) : (
+                          <img
+                            src={product.coverImage}
+                            alt={product.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                          />
+                        )}
                       </div>
 
                       <div className="mt-2.5 space-y-1 px-0.5">
@@ -628,11 +663,24 @@ export const ShopApp: React.FC = () => {
 
                 <div className="space-y-4 overflow-y-auto p-4 sm:p-5">
                   <div className={`aspect-[16/10] w-full overflow-hidden bg-neutral-100 dark:bg-[#161618] ${PANEL}`}>
-                    <img
-                      src={quickViewProduct.coverImage}
-                      alt={quickViewProduct.name}
-                      className="h-full w-full object-cover"
-                    />
+                    {quickViewProduct.videoUrl ? (
+                      <video
+                        src={quickViewProduct.videoUrl}
+                        poster={quickViewProduct.coverImage || undefined}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        controls
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <img
+                        src={quickViewProduct.coverImage}
+                        alt={quickViewProduct.name}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
                   </div>
 
                   <div className="space-y-2">

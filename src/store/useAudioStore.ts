@@ -36,6 +36,8 @@ export interface AudioStoreState {
     customArtist?: string
   ) => { success: boolean; error?: string };
   loadPlaylist: (tracks: MusicTrack[], startTrack?: MusicTrack) => void;
+  /** Merge tracks managed by the Telegram bot (ids start with `music-`). */
+  syncServerTracks: (tracks: MusicTrack[]) => void;
 }
 
 export const TRACK_LIST: MusicTrack[] = [
@@ -316,5 +318,41 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
     set({ playlist: tracks });
     const target = startTrack || tracks[0];
     get().playTrack(target);
+  },
+
+  syncServerTracks: (tracks) => {
+    const { playlist, currentTrack, duration } = get();
+    const serverIds = new Set(tracks.map((track) => track.id));
+    const baseTracks = playlist.filter(
+      (track) => !track.id.startsWith('music-') || serverIds.has(track.id)
+    );
+    const baseOnly = baseTracks.filter((track) => !track.id.startsWith('music-'));
+    const nextPlaylist = [...tracks, ...baseOnly];
+    if (nextPlaylist.length === 0) return;
+
+    const replacement = tracks.find((track) => track.id === currentTrack.id);
+    if (replacement) {
+      set({
+        playlist: nextPlaylist,
+        currentTrack: replacement,
+        duration: replacement.duration || duration,
+      });
+      return;
+    }
+
+    const removedCurrent =
+      currentTrack.id.startsWith('music-') && !serverIds.has(currentTrack.id);
+    if (removedCurrent) {
+      const fallback = nextPlaylist[0];
+      set({
+        playlist: nextPlaylist,
+        currentTrack: fallback,
+        isPlaying: false,
+        duration: fallback.duration,
+      });
+      return;
+    }
+
+    set({ playlist: nextPlaylist });
   },
 }));

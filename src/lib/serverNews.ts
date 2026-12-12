@@ -1,12 +1,5 @@
 import type { NewsArticle } from '../config/siteConfig';
-
-const API_BASE = (
-  (import.meta.env.VITE_CONTENT_API as string | undefined) ||
-  (import.meta.env.VITE_NOTIFICATIONS_API as string | undefined) ||
-  ''
-)
-  .trim()
-  .replace(/\/+$/, '');
+import { CONTENT_API_BASE, resolveMediaUrl } from './serverApi';
 
 const CATEGORIES = new Set<NewsArticle['category']>([
   'STUDIO',
@@ -66,7 +59,7 @@ function toNewsArticle(value: unknown): NewsArticle | null {
     timestamp: createdAt || undefined,
     readTime:
       typeof item.readTime === 'string' && item.readTime ? item.readTime : '3 MIN READ',
-    coverImage: typeof item.coverImage === 'string' ? item.coverImage : undefined,
+    coverImage: resolveMediaUrl(item.coverImage),
     bentoType,
     isFresh: true,
     content,
@@ -75,9 +68,9 @@ function toNewsArticle(value: unknown): NewsArticle | null {
 
 /** Empty array when no content API is configured or the server is unreachable. */
 export async function fetchServerNews(): Promise<NewsArticle[]> {
-  if (!API_BASE) return [];
+  if (!CONTENT_API_BASE) return [];
   try {
-    const response = await fetch(`${API_BASE}/api/news`, {
+    const response = await fetch(`${CONTENT_API_BASE}/api/news`, {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return [];

@@ -1,4 +1,4 @@
-# Server bot Telegram (long polling) + API notifikasi/berita.
+# Server bot Telegram (long polling) + API notifikasi, berita, portofolio, produk, dan musik.
 # Butuh host yang menjalankan proses Node terus-menerus: Railway, Render, Fly.io, atau VPS.
 FROM node:22-alpine
 
@@ -11,9 +11,13 @@ COPY server/index.mjs ./server/index.mjs
 ENV NODE_ENV=production \
     PORT=8787 \
     NOTIFICATIONS_FILE=/data/notifications.json \
-    NEWS_FILE=/data/news.json
+    NEWS_FILE=/data/news.json \
+    PORTFOLIO_FILE=/data/portfolio.json \
+    PRODUCTS_FILE=/data/products.json \
+    MUSIC_FILE=/data/music.json \
+    MEDIA_DIR=/data/media
 
-RUN mkdir -p /data
+RUN mkdir -p /data/media
 
 EXPOSE 8787
 

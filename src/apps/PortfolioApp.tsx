@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { AppShell } from '../components/shell/AppShell';
-import { siteConfig } from '../config/siteConfig';
+import { siteConfig, type ProjectItem } from '../config/siteConfig';
+import { fetchServerPortfolio } from '../lib/serverContent';
 import { useSidebarStore } from '../store/useSidebarStore';
 import { useTranslation } from '../i18n';
 
@@ -12,6 +13,31 @@ export const PortfolioApp: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { activeContextualItem, setActiveContextual } = useSidebarStore();
+
+  // Portfolio added/edited from the Telegram bot, merged with the static list.
+  const [serverProjects, setServerProjects] = useState<ProjectItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const items = await fetchServerPortfolio();
+      if (active) setServerProjects(items);
+    };
+    void load();
+    const interval = window.setInterval(() => void load(), 30000);
+    const onFocus = () => void load();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
+
+  const projects = useMemo(() => {
+    const seen = new Set(serverProjects.map((project) => project.id));
+    return [...serverProjects, ...portfolio.projects.filter((project) => !seen.has(project.id))];
+  }, [serverProjects, portfolio.projects]);
 
   const switchFilter = (sidebarId: string, hash: string) => {
     setActiveContextual('portfolio', sidebarId);
@@ -35,7 +61,7 @@ export const PortfolioApp: React.FC = () => {
   // Filter projects by curated categories
   const filteredProjects = useMemo(() => {
     if (activeFilter === 'web') {
-      return portfolio.projects.filter(
+      return projects.filter(
         (p) =>
           p.category.toLowerCase().includes('web') ||
           p.category.toLowerCase().includes('spatial') ||
@@ -43,15 +69,15 @@ export const PortfolioApp: React.FC = () => {
       );
     }
     if (activeFilter === 'brand') {
-      return portfolio.projects.filter(
+      return projects.filter(
         (p) =>
           p.category.toLowerCase().includes('brand') ||
           p.category.toLowerCase().includes('creative') ||
           p.category.toLowerCase().includes('motion')
       );
     }
-    return portfolio.projects;
-  }, [portfolio.projects, activeFilter]);
+    return projects;
+  }, [projects, activeFilter]);
 
   return (
     <AppShell appId="portfolio">
@@ -65,7 +91,7 @@ export const PortfolioApp: React.FC = () => {
                 {t('portfolio_app.index_label', { year: new Date().getFullYear() })}
               </span>
               <span className="shrink-0">
-                {t('portfolio_app.curated_archives', { count: portfolio.projects.length })}
+                {t('portfolio_app.curated_archives', { count: projects.length })}
               </span>
             </div>
 
@@ -91,12 +117,24 @@ export const PortfolioApp: React.FC = () => {
                 aria-label={`${project.title} - ${project.category}`}
               >
                 <div className="w-full aspect-[16/9] overflow-hidden rounded-[15px] bg-neutral-100 dark:bg-[#161618] border border-black/[0.08] dark:border-white/[0.08] transition-colors duration-300 group-hover:border-black/20 dark:group-hover:border-white/20">
-                  <img
-                    src={project.coverImage}
-                    alt={project.title}
-                    className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
-                    loading="lazy"
-                  />
+                  {project.videoUrl ? (
+                    <video
+                      src={project.videoUrl}
+                      poster={project.coverImage || undefined}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                    />
+                  ) : (
+                    <img
+                      src={project.coverImage}
+                      alt={project.title}
+                      className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-90"
+                      loading="lazy"
+                    />
+                  )}
                 </div>
 
                 <div className="px-0.5">
@@ -115,6 +153,11 @@ export const PortfolioApp: React.FC = () => {
                       {project.year}
                     </span>
                   </p>
+                  {project.description ? (
+                    <p className="mt-1 text-[11px] leading-snug text-neutral-500 dark:text-neutral-400 line-clamp-2">
+                      {project.description}
+                    </p>
+                  ) : null}
                 </div>
               </a>
             ))}
