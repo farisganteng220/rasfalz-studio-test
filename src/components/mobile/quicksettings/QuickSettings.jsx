@@ -142,7 +142,7 @@ export const QuickSettings = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[20px]"
+            className="fixed inset-0 bg-black/50 backdrop-blur-[14px]"
           />
 
           {/* Quick Settings Panel Container */}
@@ -153,7 +153,7 @@ export const QuickSettings = () => {
             transition={{ type: 'spring', stiffness: 260, damping: 28 }}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative z-10 w-full max-h-[96dvh] overflow-y-auto overflow-x-hidden rounded-b-[15px] bg-[#F2F2F4] dark:bg-[#1C1C1E] text-[#121312] dark:text-white px-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-4 shadow-2xl flex flex-col gap-3 font-sans no-scrollbar transition-colors duration-200"
+            className="relative z-10 w-full max-h-[96dvh] overflow-y-auto overflow-x-hidden rounded-b-[22px] bg-[#F7F7F8] dark:bg-[#111312] text-[#121312] dark:text-[#EEF1EE] px-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-4 shadow-[0_18px_50px_rgba(0,0,0,0.18)] flex flex-col gap-2.5 font-sans no-scrollbar transition-colors duration-200"
             style={{
               paddingTop: 'max(env(safe-area-inset-top, 0px), 16px)',
             }}
@@ -162,16 +162,16 @@ export const QuickSettings = () => {
             <div className="w-full flex items-center justify-between pt-1 pb-1 px-1">
               {/* Kiri: Jam besar & Tanggal kecil */}
               <div className="flex flex-col">
-                <span className="font-mono text-[28px] font-medium leading-none tracking-tight text-[#121312] dark:text-white font-['Doto',monospace]">
+                <span className="font-mono text-[26px] font-medium leading-none tracking-tight text-[#121312] dark:text-[#EEF1EE] font-['Doto',monospace]">
                   {timeStr}
                 </span>
-                <span className="text-[12px] font-sans text-[#767977] dark:text-[#9A9A9F] mt-1 font-medium">
+                <span className="text-[11px] font-sans text-[#121312]/45 dark:text-[#EEF1EE]/45 mt-1 font-medium">
                   {dateStr}
                 </span>
               </div>
 
               {/* Kanan: Ikon Wifi, Sinyal, Baterai + Persentase */}
-              <div className="flex items-center gap-2.5 text-[#121312]/90 dark:text-white/90">
+              <div className="flex items-center gap-2.5 text-[#121312]/70 dark:text-[#EEF1EE]/70">
                 {/* Wifi / Status Koneksi Perangkat */}
                 {!isOnline ? (
                   <WifiOff size={16} strokeWidth={2.2} className="text-[#E5202A]" title={t('quick_settings.device_offline')} />
@@ -212,7 +212,7 @@ export const QuickSettings = () => {
             </div>
 
             {/* 2. BARIS TILE PILL (2 Kolom sama lebar, 64px, rounded-full) */}
-            <div className="w-full grid grid-cols-2 gap-3">
+            <div className="w-full grid grid-cols-2 gap-2.5">
               {/* Tile Wi-Fi */}
               <QSTile
                 title="Wi-Fi"
@@ -269,11 +269,11 @@ export const QuickSettings = () => {
             </div>
 
             {/* 6. NOTIFIKASI (Pengumuman, promo, berita terbaru) */}
-            <div className="w-full rounded-[15px] bg-white/70 dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/10 px-3.5 py-3 space-y-2">
+            <div className="w-full rounded-[16px] bg-neutral-100 dark:bg-white/[0.05] border border-black/[0.04] dark:border-white/[0.06] px-3.5 py-3 space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#E5202A]" />
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+                  <span className="text-[11px] font-medium text-[#121312]/45 dark:text-[#EEF1EE]/45">
                     {t('notifications.title')} {activeNotifications.length > 0 && `(${activeNotifications.length})`}
                   </span>
                 </div>

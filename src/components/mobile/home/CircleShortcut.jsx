@@ -28,9 +28,9 @@ export const CircleShortcut = ({
       onClick={handleClick}
       aria-label={name}
       title={name}
-      className="w-full h-full rounded-[15px] min-[390px]:rounded-[15px] bg-white dark:bg-[#1A1C1B] border border-black/[0.08] dark:border-white/[0.08] backdrop-blur-xl text-[#121312] dark:text-[#EEF1EE] flex items-center justify-center transition-all duration-150 active:scale-[0.93] outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D2D] shadow-sm hover:border-black/15 dark:hover:border-white/10 shrink-0 p-0"
+      className="w-full h-full rounded-[18px] bg-white/90 dark:bg-[#151716] border border-black/[0.06] dark:border-white/[0.07] text-[#121312] dark:text-[#EEF1EE] flex items-center justify-center transition-all duration-150 active:scale-[0.93] outline-none focus-visible:ring-2 focus-visible:ring-[#FF2D2D] shadow-[0_1px_2px_rgba(0,0,0,0.04)] shrink-0 p-0 group"
     >
-      {IconComponent && <IconComponent size={22} strokeWidth={1.8} className="text-[#121312] dark:text-[#EEF1EE] m-auto" />}
+      {IconComponent && <IconComponent size={21} strokeWidth={1.7} className="m-auto opacity-85 group-hover:opacity-100 transition-opacity" />}
     </button>
   );
 };

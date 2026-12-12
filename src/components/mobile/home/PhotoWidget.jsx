@@ -67,7 +67,7 @@ export const PhotoWidget = () => {
       onTouchEnd={handleTouchEnd}
       role="region"
       aria-label={`Galeri Foto: ${current?.title || 'Foto Portofolio'}`}
-      className="w-full aspect-square rounded-[15px] min-[390px]:rounded-[15px] bg-white dark:bg-[#1A1C1B] border border-black/[0.08] dark:border-white/[0.08] backdrop-blur-xl overflow-hidden relative shadow-sm select-none transition-colors isolate"
+      className="w-full aspect-square rounded-[18px] bg-white/90 dark:bg-[#151716] border border-black/[0.06] dark:border-white/[0.07] overflow-hidden relative shadow-[0_1px_2px_rgba(0,0,0,0.04)] select-none transition-colors isolate"
     >
       {/* Skeleton loading shimmer */}
       {!isLoaded && (
@@ -83,7 +83,7 @@ export const PhotoWidget = () => {
           loading="lazy"
           onLoad={() => setIsLoaded(true)}
           style={{
-            filter: 'grayscale(85%) contrast(1.1) brightness(0.85)',
+            filter: 'grayscale(100%) contrast(1.05) brightness(0.88)',
           }}
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${
             idx === currentIndex ? 'opacity-100 z-10' : 'opacity-0 z-0'
@@ -92,7 +92,7 @@ export const PhotoWidget = () => {
       ))}
 
       {/* Subtle bottom edge gradient for depth */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none z-20" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none z-20" />
     </div>
   );
 };

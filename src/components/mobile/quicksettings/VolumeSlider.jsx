@@ -13,16 +13,10 @@ export const VolumeSlider = () => {
 
   // Determine speaker icon based on level
   const renderSpeakerIcon = () => {
-    if (isMuted || volume === 0) {
-      return <VolumeX size={20} className="text-[#E31B23] transition-colors" />;
-    }
-    if (volume <= 0.33) {
-      return <Volume size={20} className="text-[#121312] dark:text-white transition-colors" />;
-    }
-    if (volume <= 0.66) {
-      return <Volume1 size={20} className="text-[#121312] dark:text-white transition-colors" />;
-    }
-    return <Volume2 size={20} className="text-[#121312] dark:text-white transition-colors" />;
+    if (isMuted || volume === 0) return <VolumeX size={16} strokeWidth={2} />;
+    if (volume <= 0.33) return <Volume size={16} strokeWidth={2} />;
+    if (volume <= 0.66) return <Volume1 size={16} strokeWidth={2} />;
+    return <Volume2 size={16} strokeWidth={2} />;
   };
 
   const handlePointerDown = (e) => {
@@ -89,48 +83,52 @@ export const VolumeSlider = () => {
   };
 
   return (
-    <div
-      ref={trackRef}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onKeyDown={handleKeyDown}
-      role="slider"
-      tabIndex={0}
-      aria-label={t('quick_settings.volume_control')}
-      aria-valuenow={displayVolume}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuetext={`${displayVolume}%`}
-      className="relative w-full h-[52px] rounded-full bg-[#E5E5EA] dark:bg-[#2C2C2E] overflow-hidden select-none cursor-pointer touch-none focus-visible:ring-2 focus-visible:ring-[#E31B23] outline-none transition-colors duration-200"
-    >
-      {/* Filled Track from Left with Rounded Ends */}
-      <div
-        className="absolute top-0 left-0 bottom-0 bg-[#D1D1D6] dark:bg-[#5A5A5E] rounded-full transition-all duration-75"
-        style={{ width: `${displayVolume}%` }}
-      />
-
-      {/* Left Icon (Tap to Mute/Unmute) */}
+    <div className="w-full rounded-[16px] bg-neutral-100 dark:bg-white/[0.05] border border-black/[0.04] dark:border-white/[0.06] px-3.5 py-3 flex items-center gap-3 select-none">
+      {/* Mute toggle */}
       <button
         type="button"
         onClick={handleIconClick}
         aria-label={isMuted ? t('quick_settings.unmute') : t('quick_settings.mute')}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-1 flex items-center justify-center rounded-full hover:bg-black/10 active:scale-95 transition-transform"
+        className="w-[30px] h-[30px] rounded-[10px] bg-black/[0.05] dark:bg-white/[0.07] text-[#121312]/60 dark:text-[#EEF1EE]/60 flex items-center justify-center flex-shrink-0 hover:bg-black/[0.08] dark:hover:bg-white/[0.1] active:scale-95 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-[#121312] dark:focus-visible:ring-[#EEF1EE] outline-none"
       >
         {renderSpeakerIcon()}
       </button>
 
-      {/* Percentage Readout (Visible during drag or centered text) */}
-      <div className="absolute right-4 top-1/2 -translate-y-1/2 z-10 flex items-center">
-        <span
-          className={`font-mono text-xs font-semibold tracking-tight transition-opacity duration-150 ${
-            isDragging || isMuted ? 'opacity-100 text-[#121312] dark:text-white' : 'opacity-70 text-[#767977] dark:text-[#9A9A9F]'
+      {/* Track */}
+      <div
+        ref={trackRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onKeyDown={handleKeyDown}
+        role="slider"
+        tabIndex={0}
+        aria-label={t('quick_settings.volume_control')}
+        aria-valuenow={displayVolume}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuetext={`${displayVolume}%`}
+        className="relative flex-1 h-4 flex items-center cursor-pointer touch-none focus-visible:ring-2 focus-visible:ring-[#121312] dark:focus-visible:ring-[#EEF1EE] rounded-full outline-none"
+      >
+        <div className="w-full h-1 rounded-full bg-black/[0.12] dark:bg-white/[0.15] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[#121312] dark:bg-[#EEF1EE] transition-all duration-75"
+            style={{ width: `${displayVolume}%` }}
+          />
+        </div>
+        <div
+          className={`w-3 h-3 rounded-full bg-[#121312] dark:bg-[#EEF1EE] absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none transition-transform ${
+            isDragging ? 'scale-125' : ''
           }`}
-        >
-          {isMuted ? t('quick_settings.muted') : `${displayVolume}%`}
-        </span>
+          style={{ left: `${displayVolume}%` }}
+        />
       </div>
+
+      {/* Value */}
+      <span className="w-10 text-right font-mono text-[10px] text-[#121312]/45 dark:text-[#EEF1EE]/45 flex-shrink-0">
+        {isMuted ? t('quick_settings.muted') : `${displayVolume}%`}
+      </span>
     </div>
   );
 };

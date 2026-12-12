@@ -68,7 +68,7 @@ export const HomeMobile = () => {
     >
       {/* 1. Latar Pola Wallpaper Geometris (Fixed di belakang paling bawah, z-0) */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <WallpaperPattern opacity={0.30} />
+        <WallpaperPattern opacity={0.22} />
       </div>
 
       {/* 2. Status Bar Ringkas di Bagian Paling Atas */}

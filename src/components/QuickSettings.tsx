@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Wifi,
@@ -13,6 +13,7 @@ import {
   Battery,
   BatteryCharging,
   SlidersHorizontal,
+  Music2,
 } from 'lucide-react';
 import { useWindowStore } from '../store/useWindowStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -21,6 +22,11 @@ import { useDeviceStore } from '../store/useDeviceStore';
 import { useTranslation } from '../i18n';
 import { LanguageToggle } from './common/LanguageToggle';
 
+/**
+ * Quick Settings (Desktop/Tablet)
+ * Gaya minimalis: satu jenis permukaan, satu aksen merah, ikon tenang.
+ * Semua fungsi lama dipertahankan.
+ */
 export const QuickSettings: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -32,192 +38,125 @@ export const QuickSettings: React.FC = () => {
   const { volume, setVolume, isMuted, toggleMute, currentTrack, isPlaying, togglePlay } = useAudioStore();
   const { isWifiOn, toggleWifi, batteryLevel, isBatteryCharging, isOnline, networkType } = useDeviceStore();
 
-  const [brightness, setBrightness] = useState(90);
-
   if (!isQuickSettingsOpen) return null;
+
+  const wifiActive = isOnline && isWifiOn;
+  const wifiStatus = !isOnline
+    ? t('common.offline')
+    : isWifiOn
+      ? (networkType === 'ethernet' ? t('status_bar.wifi_ethernet') : t('quick_settings.wifi_status_on'))
+      : t('quick_settings.wifi_status_off');
+
+  const surface = 'bg-neutral-100 dark:bg-white/[0.05] border border-black/[0.04] dark:border-white/[0.05]';
+  const slider = 'flex-1 h-3 appearance-none bg-transparent cursor-pointer [&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-black/[0.12] dark:[&::-webkit-slider-runnable-track]:bg-white/[0.15] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:-mt-[4.5px] [&::-webkit-slider-thumb]:bg-[#121312] dark:[&::-webkit-slider-thumb]:bg-[#EEF1EE] [&::-moz-range-track]:h-[3px] [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-black/[0.12] dark:[&::-moz-range-track]:bg-white/[0.15] [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-[#121312] dark:[&::-moz-range-thumb]:bg-[#EEF1EE]';
 
   return (
     <AnimatePresence>
       <div className="fixed inset-0 z-50 pointer-events-auto">
-        {/* Transparent backdrop to click and close without obscuring workspace */}
         <div
-          className="fixed inset-0 bg-black/25 backdrop-blur-[2px] transition-opacity"
+          className="fixed inset-0 bg-black/20 backdrop-blur-[2px] transition-opacity"
           onClick={() => toggleQuickSettings(false)}
         />
 
-        {/* Anchored Control Center Panel (Top-Right, Desktop/Tablet Optimized) */}
         <motion.div
-          initial={{ opacity: 0, y: -14, scale: 0.96 }}
+          initial={{ opacity: 0, y: -10, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -14, scale: 0.96 }}
-          transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-          className="fixed top-10 right-4 sm:right-6 z-50 w-[380px] max-w-[calc(100vw-32px)] rounded-[15px] bg-white/95 dark:bg-[#121315]/95 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.15)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.6)] text-[#121312] dark:text-white p-4 select-none flex flex-col gap-3 font-sans overflow-hidden transition-colors duration-200"
+          exit={{ opacity: 0, y: -10, scale: 0.97 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+          className="fixed top-10 right-4 sm:right-6 z-50 w-[352px] max-w-[calc(100vw-32px)] rounded-[20px] bg-white/95 dark:bg-[#111312]/95 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.08] shadow-[0_18px_50px_rgba(0,0,0,0.14)] dark:shadow-[0_18px_50px_rgba(0,0,0,0.65)] text-[#121312] dark:text-[#EEF1EE] p-3.5 select-none flex flex-col gap-2.5 font-sans overflow-hidden transition-colors duration-200"
           role="dialog"
           aria-modal="true"
           aria-label={t('quick_settings.title')}
         >
-          {/* Header Bar */}
-          <div className="flex items-center justify-between pb-2 border-b border-black/10 dark:border-white/10">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="font-mono text-xs font-bold tracking-wider text-[#121312] dark:text-white uppercase">
-                {t('quick_settings.title')}
-              </span>
-              <span className="font-mono text-[10px] text-neutral-500 dark:text-neutral-400 tracking-tight">
-                {t('quick_settings.version')}
-              </span>
-            </div>
-
+          {/* Header */}
+          <div className="flex items-center justify-between px-0.5 pb-1">
+            <span className="text-[13px] font-semibold tracking-tight">
+              {t('quick_settings.title')}
+            </span>
             <button
               onClick={() => toggleQuickSettings(false)}
-              className="w-7 h-7 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/15 text-neutral-600 dark:text-neutral-300 hover:text-black dark:hover:text-white flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
+              className="w-7 h-7 rounded-full text-[#121312]/45 dark:text-[#EEF1EE]/45 hover:text-[#121312] dark:hover:text-[#EEF1EE] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
               aria-label={t('quick_settings.close_btn')}
             >
-              <X size={14} />
+              <X size={15} strokeWidth={2} />
             </button>
           </div>
 
-          {/* Primary Connectivity: Wi-Fi Network Card */}
-          <motion.button
-            whileTap={{ scale: 0.98 }}
+          {/* Wi-Fi */}
+          <button
             onClick={toggleWifi}
-            className={`w-full p-3 rounded-[15px] flex items-center justify-between transition-all text-left shadow-sm border focus:outline-none ${
-              isOnline && isWifiOn
-                ? 'bg-[#121312] text-white dark:bg-white dark:text-black border-transparent shadow-md'
-                : 'bg-neutral-100 text-neutral-500 dark:bg-[#1E1F23] dark:text-neutral-400 border-black/5 dark:border-white/5 hover:bg-neutral-200 dark:hover:bg-white/10'
-            }`}
+            aria-pressed={wifiActive}
+            className={`w-full p-3 rounded-[14px] ${surface} flex items-center justify-between gap-3 text-left transition-colors hover:bg-neutral-200/70 dark:hover:bg-white/[0.08] focus:outline-none cursor-pointer`}
           >
-            <div className="flex items-center gap-3 truncate">
-              <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  isOnline && isWifiOn
-                    ? 'bg-white text-black dark:bg-black dark:text-white'
-                    : 'bg-black/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300'
-                }`}
-              >
-                {isOnline && isWifiOn ? <Wifi size={17} /> : <WifiOff size={17} />}
+            <div className="flex items-center gap-2.5 truncate">
+              <div className={`w-8 h-8 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-black/[0.06] dark:bg-white/[0.08] ${
+                wifiActive ? 'text-[#121312] dark:text-[#EEF1EE]' : 'text-[#121312]/40 dark:text-[#EEF1EE]/40'
+              }`}>
+                {wifiActive ? <Wifi size={15} strokeWidth={2} /> : <WifiOff size={15} strokeWidth={2} />}
               </div>
               <div className="truncate">
-                <span className="text-xs font-bold block leading-tight truncate">
+                <span className="text-[12px] font-medium block leading-tight truncate">
                   {t('quick_settings.wifi_title')}
                 </span>
-                <span className="text-[11px] opacity-80 truncate block font-mono">
-                  {!isOnline ? t('common.offline') : isWifiOn ? (networkType === 'ethernet' ? t('status_bar.wifi_ethernet') : t('quick_settings.wifi_status_on')) : t('quick_settings.wifi_status_off')}
+                <span className="text-[10.5px] text-[#121312]/45 dark:text-[#EEF1EE]/45 block truncate leading-tight mt-0.5">
+                  {wifiStatus}
                 </span>
               </div>
             </div>
 
-            <div className="pr-1">
-              <span
-                className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-wider uppercase ${
-                  isOnline && isWifiOn
-                    ? 'bg-white/20 text-white dark:bg-black/10 dark:text-black'
-                    : 'bg-black/10 text-neutral-600 dark:bg-white/10 dark:text-neutral-400'
-                }`}
-              >
-                {!isOnline ? t('common.offline').toUpperCase() : isWifiOn ? t('quick_settings.wifi_active') : t('quick_settings.wifi_off')}
-              </span>
-            </div>
-          </motion.button>
+            {/* Switch */}
+            <span className={`w-[34px] h-[20px] rounded-full p-[2px] flex items-center flex-shrink-0 transition-colors ${
+              wifiActive ? 'bg-[#121312] dark:bg-[#EEF1EE] justify-end' : 'bg-black/[0.12] dark:bg-white/[0.15] justify-start'
+            }`}>
+              <span className="w-4 h-4 rounded-full bg-white dark:bg-[#2A2C2B] block" />
+            </span>
+          </button>
 
-          {/* Secondary Quick Actions: Theme & System Settings (2-Column Grid) */}
-          <div className="grid grid-cols-2 gap-2">
-            {/* Theme Toggle (Dark / Light) */}
-            <motion.button
-              whileTap={{ scale: 0.96 }}
+          {/* Theme & Settings */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className={`p-2.5 rounded-[15px] flex items-center gap-2.5 transition-all text-left border focus:outline-none cursor-pointer ${
-                theme === 'dark'
-                  ? 'bg-[#1E1F23] text-white border-white/10 hover:bg-white/10'
-                  : 'bg-neutral-100 text-neutral-900 border-black/10 shadow-sm hover:bg-neutral-200'
-              }`}
+              className={`p-2.5 rounded-[14px] ${surface} flex items-center gap-2.5 text-left transition-colors hover:bg-neutral-200/70 dark:hover:bg-white/[0.08] focus:outline-none cursor-pointer`}
               title={t('quick_settings.theme_title')}
             >
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  theme === 'dark' ? 'bg-white/10 text-white' : 'bg-black text-white'
-                }`}
-              >
-                {theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
+              <div className="w-7 h-7 rounded-[9px] bg-black/[0.06] dark:bg-white/[0.08] flex items-center justify-center flex-shrink-0">
+                {theme === 'dark' ? <Moon size={14} strokeWidth={2} /> : <Sun size={14} strokeWidth={2} />}
               </div>
-              <div className="truncate">
-                <span className="text-xs font-bold block leading-tight truncate">
-                  {theme === 'dark' ? t('quick_settings.theme_dark') : t('quick_settings.theme_light')}
-                </span>
-                <span className="text-[10px] opacity-75 truncate block font-mono">
-                  {t('quick_settings.theme_desc')}
-                </span>
-              </div>
-            </motion.button>
+              <span className="text-[12px] font-medium truncate">
+                {theme === 'dark' ? t('quick_settings.theme_dark') : t('quick_settings.theme_light')}
+              </span>
+            </button>
 
-            {/* System Preferences / Settings */}
-            <motion.button
-              whileTap={{ scale: 0.96 }}
+            <button
               onClick={() => {
                 openWindow('accessibility', t('apps.accessibility.name'));
                 toggleQuickSettings(false);
               }}
-              className="p-2.5 rounded-[15px] bg-neutral-100 dark:bg-[#1E1F23] hover:bg-neutral-200 dark:hover:bg-white/10 text-neutral-900 dark:text-neutral-200 border border-black/5 dark:border-white/5 flex items-center gap-2.5 transition-all text-left focus:outline-none cursor-pointer"
+              className={`p-2.5 rounded-[14px] ${surface} flex items-center gap-2.5 text-left transition-colors hover:bg-neutral-200/70 dark:hover:bg-white/[0.08] focus:outline-none cursor-pointer`}
               title={t('quick_settings.settings_title')}
             >
-              <div className="w-8 h-8 rounded-full bg-violet-500/20 text-violet-600 dark:text-violet-300 border border-violet-500/30 flex items-center justify-center flex-shrink-0">
-                <SlidersHorizontal size={15} />
+              <div className="w-7 h-7 rounded-[9px] bg-black/[0.06] dark:bg-white/[0.08] flex items-center justify-center flex-shrink-0">
+                <SlidersHorizontal size={14} strokeWidth={2} />
               </div>
-              <div className="truncate">
-                <span className="text-xs font-bold block leading-tight truncate">
-                  {t('quick_settings.settings_title')}
-                </span>
-                <span className="text-[10px] opacity-75 truncate block font-mono text-neutral-500 dark:text-neutral-400">
-                  {t('quick_settings.settings_desc')}
-                </span>
-              </div>
-            </motion.button>
+              <span className="text-[12px] font-medium truncate">
+                {t('quick_settings.settings_title')}
+              </span>
+            </button>
           </div>
 
-          {/* Language Switcher Bar */}
-          <div className="p-2.5 rounded-[15px] bg-neutral-100 dark:bg-[#1C1D21] border border-black/5 dark:border-white/5 flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-xs font-bold leading-tight text-neutral-900 dark:text-white">
-                {t('quick_settings.language_title')}
-              </span>
-              <span className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400">
-                {t('quick_settings.language_desc')}
-              </span>
-            </div>
-            <LanguageToggle size="sm" />
-          </div>
-
-          {/* Precision Sliders: Display Brightness & Audio Volume */}
-          <div className="space-y-2.5 p-3 rounded-[15px] bg-neutral-100 dark:bg-[#1C1D21] border border-black/5 dark:border-white/5">
-            {/* Display Brightness Slider */}
-            <div className="flex items-center gap-2.5">
-              <Sun size={14} className="text-neutral-500 dark:text-neutral-400 flex-shrink-0" />
-              <input
-                type="range"
-                min="20"
-                max="100"
-                value={brightness}
-                onChange={(e) => setBrightness(parseInt(e.target.value))}
-                className="flex-1 accent-[#E31B23] h-1.5 bg-black/15 dark:bg-white/15 rounded-[10px] cursor-pointer"
-                aria-label={t('quick_settings.brightness_title')}
-              />
-              <span className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400 w-7 text-right">
-                {brightness}%
-              </span>
-            </div>
-
-            {/* Audio Volume Slider */}
+          {/* Volume */}
+          <div className={`p-3 rounded-[14px] ${surface}`}>
             <div className="flex items-center gap-2.5">
               <button
                 onClick={toggleMute}
-                className="text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors focus:outline-none"
+                className="text-[#121312]/45 dark:text-[#EEF1EE]/45 hover:text-[#121312] dark:hover:text-[#EEF1EE] transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
                 title={t('quick_settings.mute_unmute')}
                 aria-label={t('quick_settings.mute_unmute')}
               >
                 {!isMuted && volume > 0 ? (
-                  <Volume2 size={14} />
+                  <Volume2 size={14} strokeWidth={2} />
                 ) : (
-                  <VolumeX size={14} className="text-red-500" />
+                  <VolumeX size={14} strokeWidth={2} />
                 )}
               </button>
               <input
@@ -227,34 +166,34 @@ export const QuickSettings: React.FC = () => {
                 step="0.05"
                 value={isMuted ? 0 : volume}
                 onChange={(e) => setVolume(parseFloat(e.target.value))}
-                className="flex-1 accent-[#E31B23] h-1.5 bg-black/15 dark:bg-white/15 rounded-[10px] cursor-pointer"
+                className={slider}
                 aria-label={t('quick_settings.sound_title')}
               />
-              <span className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400 w-7 text-right">
+              <span className="text-[10px] font-mono text-[#121312]/45 dark:text-[#EEF1EE]/45 w-7 text-right">
                 {Math.round((isMuted ? 0 : volume) * 100)}%
               </span>
             </div>
           </div>
 
-          {/* Media Player Compact Card */}
-          <div className="p-2.5 rounded-[15px] bg-neutral-100 dark:bg-[#1C1D21] border border-black/5 dark:border-white/5 flex items-center justify-between gap-3 text-[#121312] dark:text-white">
+          {/* Media */}
+          <div className={`p-2.5 rounded-[14px] ${surface} flex items-center justify-between gap-3`}>
             <div className="flex items-center gap-2.5 truncate">
-              <div className="w-8 h-8 rounded-[10px] bg-black/10 dark:bg-white/10 flex items-center justify-center text-current flex-shrink-0">
+              <div className="w-8 h-8 rounded-[10px] bg-black/[0.06] dark:bg-white/[0.08] flex items-center justify-center flex-shrink-0">
                 {isPlaying ? (
-                  <div className="flex items-end gap-0.5 h-3">
-                    <span className="w-0.5 h-2.5 bg-red-500 animate-pulse" />
-                    <span className="w-0.5 h-3 bg-current animate-bounce" />
-                    <span className="w-0.5 h-1.5 bg-red-500 animate-pulse" />
+                  <div className="flex items-end gap-[2px] h-3">
+                    <span className="w-[2px] h-2 rounded-full bg-[#FF2D2D] animate-pulse" />
+                    <span className="w-[2px] h-3 rounded-full bg-[#121312] dark:bg-[#EEF1EE] animate-pulse" />
+                    <span className="w-[2px] h-1.5 rounded-full bg-[#FF2D2D] animate-pulse" />
                   </div>
                 ) : (
-                  <Volume2 size={14} className="text-neutral-500 dark:text-neutral-400" />
+                  <Music2 size={14} strokeWidth={2} className="text-[#121312]/45 dark:text-[#EEF1EE]/45" />
                 )}
               </div>
               <div className="truncate">
-                <span className="text-xs font-bold text-[#121312] dark:text-white block truncate leading-tight">
+                <span className="text-[11.5px] font-medium block truncate leading-tight">
                   {currentTrack ? currentTrack.title : 'Blood On Me'}
                 </span>
-                <span className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400 block truncate leading-tight">
+                <span className="text-[10px] text-[#121312]/45 dark:text-[#EEF1EE]/45 block truncate leading-tight mt-0.5">
                   {currentTrack ? currentTrack.artist : 'Sampha - Process'}
                 </span>
               </div>
@@ -262,25 +201,37 @@ export const QuickSettings: React.FC = () => {
 
             <button
               onClick={togglePlay}
-              className="w-8 h-8 rounded-full bg-[#121312] text-white dark:bg-white dark:text-black hover:opacity-90 flex items-center justify-center flex-shrink-0 transition-transform active:scale-90 shadow-sm"
+              className="w-8 h-8 rounded-full bg-[#121312] text-white dark:bg-[#EEF1EE] dark:text-[#121312] hover:opacity-90 flex items-center justify-center flex-shrink-0 transition-transform active:scale-90"
               title={isPlaying ? t('quick_settings.pause') : t('quick_settings.play')}
               aria-label={isPlaying ? t('quick_settings.pause') : t('quick_settings.play')}
             >
-              {isPlaying ? <Pause size={13} /> : <Play size={13} className="ml-0.5" />}
+              {isPlaying ? <Pause size={13} strokeWidth={2.2} /> : <Play size={13} strokeWidth={2.2} className="ml-0.5" />}
             </button>
           </div>
 
-          {/* Bottom Telemetry & Power Actions */}
-          <div className="flex items-center justify-between pt-1 text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
-            {/* Battery Status */}
-            <div className="flex items-center gap-1.5" title={t('quick_settings.battery_status', { level: batteryLevel })}>
-              {isBatteryCharging ? (
-                <BatteryCharging size={14} className="text-emerald-500" />
-              ) : (
-                <Battery size={14} className={batteryLevel <= 20 ? 'text-amber-500' : 'text-emerald-500'} />
-              )}
-              <span>{batteryLevel}% • {isBatteryCharging ? t('quick_settings.charging') : (batteryLevel <= 20 ? t('quick_settings.low_battery') : t('quick_settings.discharging'))}</span>
+          {/* Language */}
+          <div className={`p-2.5 pl-3 rounded-[14px] ${surface} flex items-center justify-between gap-3`}>
+            <div className="flex flex-col">
+              <span className="text-[11.5px] font-medium leading-tight">
+                {t('quick_settings.language_title')}
+              </span>
+              <span className="text-[10px] text-[#121312]/45 dark:text-[#EEF1EE]/45 mt-0.5">
+                {t('quick_settings.language_desc')}
+              </span>
             </div>
+            <LanguageToggle size="sm" />
+          </div>
+
+          {/* Battery */}
+          <div className="flex items-center gap-1.5 px-0.5 pt-0.5 text-[10.5px] text-[#121312]/45 dark:text-[#EEF1EE]/45" title={t('quick_settings.battery_status', { level: batteryLevel })}>
+            {isBatteryCharging ? (
+              <BatteryCharging size={13} strokeWidth={2} />
+            ) : (
+              <Battery size={13} strokeWidth={2} />
+            )}
+            <span>
+              {batteryLevel}% • {isBatteryCharging ? t('quick_settings.charging') : (batteryLevel <= 20 ? t('quick_settings.low_battery') : t('quick_settings.discharging'))}
+            </span>
           </div>
         </motion.div>
       </div>

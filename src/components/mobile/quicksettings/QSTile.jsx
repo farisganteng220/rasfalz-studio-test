@@ -2,7 +2,8 @@ import React from 'react';
 import { motion } from 'framer-motion';
 
 /**
- * Reusable Nothing OS Quick Settings Pill Tile (64px height, full rounded)
+ * Reusable mobile Quick Settings tile.
+ * Flat surface, 64px height, small icon chip.
  */
 export const QSTile = ({
   icon,
@@ -26,40 +27,36 @@ export const QSTile = ({
   return (
     <motion.button
       type="button"
-      whileTap={{ scale: 0.97 }}
+      whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.15 }}
       onClick={handleClick}
       disabled={disabled}
       role="button"
       aria-label={ariaLabel || `${title}: ${subtitle}`}
       aria-pressed={ariaPressed !== undefined ? ariaPressed : active}
-      className={`h-[64px] rounded-full px-5 flex items-center gap-3.5 select-none text-left cursor-pointer transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#E31B23] outline-none ${
+      className={`h-[64px] rounded-[16px] px-3.5 flex items-center gap-3 select-none text-left cursor-pointer border transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#121312] dark:focus-visible:ring-[#EEF1EE] outline-none ${
         active
-          ? 'bg-[#1C1C1E] text-white dark:bg-[#5A5A5E] dark:text-white shadow-sm'
-          : 'bg-[#E5E5EA] text-[#1C1C1E] hover:bg-[#DCDCE0] dark:bg-[#2C2C2E] dark:text-white/90 dark:hover:bg-[#343438]'
+          ? 'bg-neutral-200/80 border-black/[0.05] dark:bg-white/[0.12] dark:border-white/[0.08]'
+          : 'bg-neutral-100 border-black/[0.04] dark:bg-white/[0.05] dark:border-white/[0.06] hover:bg-neutral-200/70 dark:hover:bg-white/[0.08]'
       } ${className}`}
     >
-      {/* Tile Icon (22-24px) */}
+      {/* Icon chip */}
       <div
-        className={`w-6 h-6 flex items-center justify-center shrink-0 transition-colors duration-200 ${
-          active ? 'text-white' : 'text-[#767977] dark:text-[#9A9A9F]'
+        className={`w-[30px] h-[30px] rounded-[10px] flex items-center justify-center flex-shrink-0 transition-colors duration-200 ${
+          active
+            ? 'bg-[#121312] text-white dark:bg-[#EEF1EE] dark:text-[#121312]'
+            : 'bg-black/[0.05] text-[#121312]/45 dark:bg-white/[0.07] dark:text-[#EEF1EE]/45'
         }`}
       >
         {icon}
       </div>
 
-      {/* Tile Labels */}
+      {/* Labels */}
       <div className="flex flex-col min-w-0 flex-1 leading-tight">
-        <span className={`text-[13px] font-medium tracking-tight truncate ${
-          active ? 'text-white' : 'text-[#121312] dark:text-white'
-        }`}>
+        <span className="text-[12.5px] font-medium tracking-tight truncate text-[#121312] dark:text-[#EEF1EE]">
           {title}
         </span>
-        <span
-          className={`text-[11px] font-sans truncate transition-colors duration-200 ${
-            active ? 'text-white/80' : 'text-[#767977] dark:text-[#9A9A9F]'
-          }`}
-        >
+        <span className="text-[10.5px] font-sans truncate mt-0.5 text-[#121312]/45 dark:text-[#EEF1EE]/45">
           {subtitle}
         </span>
       </div>
