@@ -992,7 +992,12 @@ async function handleUpdate(update) {
     await handleAdminMessage({ chatId, userId, text, message });
   } catch (error) {
     console.error('[telegram] handler error:', error.message);
-    await sendTelegramReply(chatId, 'Gagal memproses perintah. Coba lagi.');
+    // Send the reason to the admin so the problem is visible without opening logs.
+    const reason = String(error.message || error).slice(0, 600);
+    await sendTelegramReply(
+      chatId,
+      `Gagal memproses perintah.\n\nPenyebab: ${reason}\n\nSalin teks ini ke pengembang.`
+    );
   }
 }
 
