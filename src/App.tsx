@@ -26,6 +26,7 @@ import { QuickSettings as MobileQuickSettings } from './components/mobile/quicks
 import { NothingModalSheets } from './components/NothingModalSheets';
 import { NothingAppShell } from './components/NothingAppShell';
 import { GlobalYouTubePlayer } from './components/GlobalYouTubePlayer';
+import { DataCheck } from './apps/DataCheck';
 
 // Stores & Data
 import { useWindowStore } from './store/useWindowStore';
@@ -542,7 +543,13 @@ export const App: React.FC = () => {
         {/* Persistent background YouTube Audio Player */}
         <GlobalYouTubePlayer />
 
-        {isMobile ? <MobileNothingContainer /> : <DesktopOSContainer />}
+        {window.location.pathname === '/cek' ? (
+          <DataCheck />
+        ) : isMobile ? (
+          <MobileNothingContainer />
+        ) : (
+          <DesktopOSContainer />
+        )}
       </BrowserRouter>
     </ErrorBoundary>
   );
