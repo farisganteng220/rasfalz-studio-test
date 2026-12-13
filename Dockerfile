@@ -4,8 +4,9 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-# Server tidak memakai dependency apa pun, jadi cukup satu file.
-COPY server/index.mjs ./server/index.mjs
+# Server tidak memakai dependency apa pun, jadi cukup file .mjs di folder server.
+# Jangan sebut satu per satu: file baru (mis. store.mjs) akan hilang saat deploy.
+COPY server/*.mjs ./server/
 
 # Data disimpan di volume persisten yang di-mount ke /data.
 ENV NODE_ENV=production \
