@@ -82,6 +82,8 @@ export function createStore({ supabaseUrl = '', supabaseKey = '', files = {} } =
   const url = String(supabaseUrl || '').replace(/\/+$/, '');
   const key = String(supabaseKey || '');
   const cloud = Boolean(url && key);
+  const bucket = process.env.SUPABASE_MEDIA_BUCKET || 'media';
+  let bucketReady = false;
 
   const readFile = (file) => {
     try {
@@ -178,7 +180,53 @@ export function createStore({ supabaseUrl = '', supabaseKey = '', files = {} } =
     return true;
   }
 
-  return { cloud, list, insert, patch, remove };
+  /** Bucket publik untuk gambar/video bot. Dibuat sekali, aman kalau sudah ada. */
+  async function ensureBucket() {
+    if (bucketReady) return;
+    bucketReady = true;
+    try {
+      const response = await fetch(`${url}/storage/v1/bucket`, {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ id: bucket, name: bucket, public: true }),
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        if (!/already exists|Duplicate/i.test(text)) {
+          console.warn(`[media] buat bucket gagal (${response.status}): ${text.slice(0, 200)}`);
+        }
+      }
+    } catch (error) {
+      console.warn('[media] buat bucket gagal:', error.message);
+    }
+  }
+
+  /** Upload media ke Supabase Storage; kembalikan URL publik penuh. */
+  async function uploadMedia(name, buffer, contentType = 'application/octet-stream') {
+    if (!cloud) return '';
+    await ensureBucket();
+    const response = await fetch(`${url}/storage/v1/object/${bucket}/${name}`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': contentType,
+        'x-upsert': 'true',
+      },
+      body: buffer,
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(`Supabase Storage gagal: ${text || response.status}`);
+    }
+    return `${url}/storage/v1/object/public/${bucket}/${name}`;
+  }
+
+  return { cloud, list, insert, patch, remove, uploadMedia };
 }
 
 export default createStore;

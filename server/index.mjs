@@ -10,6 +10,7 @@ import {
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStore } from './store.mjs';
+import { buildWebsiteReport } from './webcheck.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -61,6 +62,9 @@ const MEDIA_DIR = process.env.MEDIA_DIR
   ? resolve(process.env.MEDIA_DIR)
   : resolve(__dirname, 'data/media');
 
+/** Alamat website untuk perintah "cek web". Contoh: https://namasitus.vercel.app */
+const WEBSITE_URL = (process.env.WEBSITE_URL || '').trim().replace(/\/+$/, '');
+
 /** Supabase jadi database utama; file JSON hanya cadangan saat env kosong. */
 const store = createStore({
   supabaseUrl: process.env.SUPABASE_URL || '',
@@ -97,6 +101,7 @@ const MEDIA_CONTENT_TYPES = {
 
 const MEDIA_URL_RE = /\.(png|jpe?g|webp|gif|avif|mp4|webm|mov|m4v|mkv)(\?.*)?$/i;
 const VIDEO_URL_RE = /\.(mp4|webm|mov|m4v|mkv)(\?.*)?$/i;
+const IMAGE_URL_RE = /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i;
 
 const ADMIN_IDS = (process.env.ADMIN_TELEGRAM_IDS || '')
   .split(',')
@@ -127,45 +132,183 @@ const NEWS_CATEGORY_ALIASES = {
 
 const NEWS_CATEGORIES = 'PENGUMUMAN, DESIGN, PROMOSI, STUDIO, SYSTEM, AUDIO';
 
+const DIVIDER = '──────────────';
+
 const HELP_TEXT = [
-  'Notifikasi:',
-  'pengumuman: Judul | Pesan',
-  'promo: Judul | Pesan',
-  'Tambahkan "| appId" di akhir untuk membuka aplikasi tertentu, mis:',
-  'promo: Diskon 20% | Aset terbatas | shop',
+  'RASFALZ STUDIO — PANEL BOT',
+  DIVIDER,
+  'Pilih tombol di bawah, atau kirim perintah langsung.',
+  'Hanya admin yang bisa memakai perintah.',
   '',
-  'Berita aplikasi Berita:',
+  '📰 BERITA',
   'berita: Judul | Deskripsi | Kategori',
-  'Lampirkan foto untuk cover (opsional).',
+  '   + lampirkan foto untuk cover',
   'ubah berita: ID | Judul | Deskripsi | Kategori',
-  'daftar berita / hapus berita <id>',
+  'daftar berita  •  hapus berita <id>',
   `Kategori: ${NEWS_CATEGORIES}`,
   '',
-  'Portofolio aplikasi Portfolio:',
-  'portfolio: Judul | Deskripsi | Kategori | Link Akses | Tahun',
-  'WAJIB lampirkan foto/video proyek pada pesan yang sama.',
-  'contoh: portfolio: Aura OS | Rebranding studio | Web | https://aura.studio | 2026',
-  'ubah portfolio: ID | Judul | Deskripsi | Kategori | Link Akses | Tahun',
-  'daftar portfolio / hapus portfolio <id>',
+  '🎨 PORTFOLIO',
+  'portfolio: Judul | Deskripsi | Kategori | Link | Tahun',
+  '   + wajib lampirkan foto/video',
+  'ubah portfolio: ID | Judul | Deskripsi | Kategori | Link | Tahun',
+  'daftar portfolio  •  hapus portfolio <id>',
   '',
-  'Musik aplikasi Music:',
-  'musik: Judul Musik | Artis | Album | Link/ID YouTube Music',
-  'contoh: musik: Resonance | HOME | Odyssey | https://music.youtube.com/watch?v=8GW6sLrK40k',
-  'ubah musik: ID | Judul | Artis | Album | Link/ID YouTube',
-  'daftar musik / hapus musik <id>',
-  '',
-  'Produk & paket aplikasi Shop:',
-  'produk: Nama Produk | Kategori | Harga | Deskripsi',
-  'WAJIB lampirkan foto/video produk pada pesan yang sama.',
+  '🛍 PRODUK',
+  'produk: Nama | Kategori | Harga | Deskripsi',
+  '   + wajib lampirkan foto/video',
   'ubah produk: ID | Nama | Kategori | Harga | Deskripsi',
-  'daftar produk / hapus produk <id>',
+  'daftar produk  •  hapus produk <id>',
   '',
-  'Perintah lain:',
-  'daftar  — lihat notifikasi terakhir',
-  'hapus <id> — hapus notifikasi',
+  '🎵 MUSIK',
+  'musik: Judul | Artis | Album | Link YouTube',
+  '   + lampirkan gambar album (atau URL gambar di kolom ke-5)',
+  'ubah musik: ID | Judul | Artis | Album | Link YouTube',
+  'daftar musik  •  hapus musik <id>',
+  '',
+  '🔔 NOTIFIKASI',
+  'pengumuman: Judul | Pesan',
+  'promo: Judul | Pesan',
+  '   + tambah "| shop" di akhir untuk membuka aplikasi',
+  'daftar  •  hapus <id>',
+  '',
+  '🧪 PERIKSA WEBSITE',
+  'cek web — cek halaman, file, dan data Supabase',
+  '',
+  'ℹ️ LAINNYA',
   'id — lihat ID Telegram Anda',
-  'bantuan — tampilkan panduan ini',
+  'bantuan — tampilkan menu ini',
 ].join('\n');
+
+/** Panduan singkat per tombol. */
+const GUIDES = {
+  'guide:berita': [
+    '📰 BERITA',
+    DIVIDER,
+    'Tambah berita:',
+    'berita: Judul | Deskripsi | Kategori',
+    'Lampirkan foto pada pesan yang sama untuk cover.',
+    '',
+    'Ubah berita:',
+    'ubah berita: ID | Judul | Deskripsi | Kategori',
+    'Lampirkan foto baru bila ingin mengganti cover.',
+    '',
+    'Lihat / hapus:',
+    'daftar berita',
+    'hapus berita <id>',
+    '',
+    `Kategori: ${NEWS_CATEGORIES}`,
+    '',
+    'Contoh:',
+    'berita: Studio Baru | Ruang kerja baru di Bandung | PENGUMUMAN',
+  ].join('\n'),
+  'guide:portfolio': [
+    '🎨 PORTFOLIO',
+    DIVIDER,
+    'Tambah karya:',
+    'portfolio: Judul | Deskripsi | Kategori | Link | Tahun',
+    'Wajib lampirkan foto atau video pada pesan yang sama.',
+    '',
+    'Ubah karya:',
+    'ubah portfolio: ID | Judul | Deskripsi | Kategori | Link | Tahun',
+    '',
+    'Lihat / hapus:',
+    'daftar portfolio',
+    'hapus portfolio <id>',
+    '',
+    'Contoh:',
+    'portfolio: Aura OS | Rebranding studio | Web | https://aura.studio | 2026',
+  ].join('\n'),
+  'guide:produk': [
+    '🛍 PRODUK',
+    DIVIDER,
+    'Tambah produk:',
+    'produk: Nama | Kategori | Harga | Deskripsi',
+    'Wajib lampirkan foto atau video pada pesan yang sama.',
+    '',
+    'Ubah produk:',
+    'ubah produk: ID | Nama | Kategori | Harga | Deskripsi',
+    '',
+    'Lihat / hapus:',
+    'daftar produk',
+    'hapus produk <id>',
+    '',
+    'Contoh:',
+    'produk: Neo-Tokyo UI Kit | Template | Rp 250.000 | 120 komponen siap pakai',
+  ].join('\n'),
+  'guide:musik': [
+    '🎵 MUSIK',
+    DIVIDER,
+    'Tambah musik:',
+    'musik: Judul | Artis | Album | Link YouTube',
+    'Lampirkan gambar album. Bila tidak ada, cover memakai thumbnail YouTube.',
+    '',
+    'Ubah musik:',
+    'ubah musik: ID | Judul | Artis | Album | Link YouTube',
+    'Lampirkan gambar baru untuk mengganti cover.',
+    '',
+    'Lihat / hapus:',
+    'daftar musik',
+    'hapus musik <id>',
+    '',
+    'Contoh:',
+    'musik: Resonance | HOME | Odyssey | https://music.youtube.com/watch?v=8GW6sLrK40k',
+  ].join('\n'),
+  'guide:notifikasi': [
+    '🔔 NOTIFIKASI',
+    DIVIDER,
+    'Kirim pengumuman:',
+    'pengumuman: Judul | Pesan',
+    '',
+    'Kirim promo:',
+    'promo: Judul | Pesan',
+    'Tambah "| shop" untuk membuka aplikasi saat notifikasi diklik.',
+    'Pilihan appId: social, profile, portfolio, shop, music, news, community.',
+    '',
+    'Lihat / hapus:',
+    'daftar',
+    'hapus <id>',
+    '',
+    'Contoh:',
+    'promo: Diskon 20% | Aset terbatas | shop',
+  ].join('\n'),
+  'guide:ringkas': [
+    '💡 PANDUAN SINGKAT',
+    DIVIDER,
+    'Semua perintah memakai tanda "|" sebagai pemisah kolom.',
+    'Baris baru tidak perlu; tulis satu baris saja.',
+    '',
+    'Urutan kerja yang disarankan:',
+    '1. Tulis berita atau produk dengan foto.',
+    '2. Kirim promo ke notifikasi.',
+    '3. Kirim "cek web" untuk memastikan tampil di website.',
+    '',
+    'Foto dan video diunggah otomatis ke Supabase Storage.',
+    'Batas ukuran Telegram: 20 MB per file.',
+  ].join('\n'),
+};
+
+/** Tombol menu utama. */
+const MAIN_MENU_KEYBOARD = {
+  inline_keyboard: [
+    [
+      { text: '📰 Berita', callback_data: 'guide:berita' },
+      { text: '🎨 Portfolio', callback_data: 'guide:portfolio' },
+    ],
+    [
+      { text: '🛍 Produk', callback_data: 'guide:produk' },
+      { text: '🎵 Musik', callback_data: 'guide:musik' },
+    ],
+    [
+      { text: '🔔 Notifikasi', callback_data: 'guide:notifikasi' },
+      { text: '🧪 Cek Web', callback_data: 'action:cekweb' },
+    ],
+    [{ text: '💡 Panduan singkat', callback_data: 'guide:ringkas' }],
+  ],
+};
+
+const BACK_KEYBOARD = {
+  inline_keyboard: [[{ text: '« Menu utama', callback_data: 'menu' }]],
+};
 
 /* ------------------------------------------------------------------ */
 /* Storage                                                             */
@@ -314,6 +457,7 @@ async function updateProduct(id, { name, category, price, description, mediaUrl,
 }
 
 async function createMusic({ title, artist, album, youtubeId, coverUrl }) {
+  // Hanya kolom tabel yang dikirim; coverHint tidak disimpan.
   return store.insert('music', {
     id: newId('music'),
     title,
@@ -357,16 +501,107 @@ async function callTelegram(method, payload) {
   return data.result;
 }
 
-async function sendTelegramReply(chatId, body) {
+async function sendTelegramReply(chatId, body, replyMarkup) {
   if (!BOT_TOKEN) return;
   try {
     await callTelegram('sendMessage', {
       chat_id: chatId,
       text: body,
       disable_web_page_preview: true,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     });
   } catch (error) {
     console.error('[telegram] reply failed:', error.message);
+  }
+}
+
+/** Ganti isi pesan lama (dipakai tombol menu). */
+async function editTelegramMessage(chatId, messageId, body, replyMarkup) {
+  if (!BOT_TOKEN || !chatId || !messageId) {
+    await sendTelegramReply(chatId, body, replyMarkup);
+    return;
+  }
+  try {
+    await callTelegram('editMessageText', {
+      chat_id: chatId,
+      message_id: messageId,
+      text: body,
+      disable_web_page_preview: true,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+    });
+  } catch (error) {
+    if (/not modified/i.test(error.message)) return;
+    console.error('[telegram] edit failed:', error.message);
+    await sendTelegramReply(chatId, body, replyMarkup);
+  }
+}
+
+/** Isi daftar perintah di tombol "/" Telegram. */
+async function registerBotCommands() {
+  if (!BOT_TOKEN) return;
+  try {
+    await callTelegram('setMyCommands', {
+      commands: [
+        { command: 'bantuan', description: 'Menu dan panduan' },
+        { command: 'daftar', description: '5 notifikasi terakhir' },
+        { command: 'cekweb', description: 'Periksa website dan data' },
+        { command: 'id', description: 'Lihat ID Telegram' },
+      ],
+    });
+  } catch (error) {
+    console.warn('[telegram] setMyCommands gagal:', error.message);
+  }
+}
+
+/** Tombol menu yang ditekan. */
+async function handleCallbackQuery(query) {
+  const userId = String(query?.from?.id ?? '');
+  const chatId = query?.message?.chat?.id;
+  const messageId = query?.message?.message_id;
+  const data = String(query?.data || '');
+
+  const answer = async (text, alert = false) => {
+    try {
+      await callTelegram('answerCallbackQuery', {
+        callback_query_id: query.id,
+        ...(text ? { text, show_alert: alert } : {}),
+      });
+    } catch (error) {
+      console.error('[telegram] answerCallbackQuery gagal:', error.message);
+    }
+  };
+
+  if (!ADMIN_IDS.includes(userId)) {
+    await answer('Akses ditolak. ID Anda belum terdaftar sebagai admin.', true);
+    return;
+  }
+
+  await answer();
+
+  if (data === 'menu') {
+    await editTelegramMessage(chatId, messageId, HELP_TEXT, MAIN_MENU_KEYBOARD);
+    return;
+  }
+
+  if (data === 'action:cekweb') {
+    await editTelegramMessage(chatId, messageId, '🧪 Memeriksa website, tunggu sebentar...');
+    try {
+      const report = await buildWebsiteReport({ websiteUrl: WEBSITE_URL, store });
+      await editTelegramMessage(chatId, messageId, report, BACK_KEYBOARD);
+    } catch (error) {
+      await editTelegramMessage(
+        chatId,
+        messageId,
+        `Cek web gagal.\n\nPenyebab: ${String(error.message || error).slice(0, 300)}`,
+        BACK_KEYBOARD
+      );
+    }
+    return;
+  }
+
+  const guide = GUIDES[data];
+  if (guide) {
+    await editTelegramMessage(chatId, messageId, guide, BACK_KEYBOARD);
   }
 }
 
@@ -415,6 +650,16 @@ async function saveTelegramMedia(message) {
       ? 'mp4'
       : 'jpg';
   const name = `media-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const contentType = MEDIA_CONTENT_TYPES[ext] || 'application/octet-stream';
+
+  // Supabase Storage dulu: URL-nya penuh, jadi langsung tampil di website.
+  try {
+    const publicUrl = await store.uploadMedia(name, buffer, contentType);
+    if (publicUrl) return { url: publicUrl, kind: candidate.kind };
+  } catch (error) {
+    console.error('[media] upload Supabase gagal, simpan ke disk:', error.message);
+  }
+
   mkdirSync(MEDIA_DIR, { recursive: true });
   writeFileSync(resolve(MEDIA_DIR, name), buffer);
   return { url: `/media/${name}`, kind: candidate.kind };
@@ -422,6 +667,15 @@ async function saveTelegramMedia(message) {
 
 function mediaKindFromUrl(url) {
   return VIDEO_URL_RE.test(url) ? 'video' : 'image';
+}
+
+/** Cover musik: pakai lampiran gambar, atau URL gambar di kolom ke-5. */
+function pickMusicCover(media, coverHint) {
+  if (media && media.kind === 'image' && media.url) return media.url;
+  const hint = String(coverHint || '').trim();
+  if (!hint) return '';
+  if (VIDEO_URL_RE.test(hint)) return '';
+  return IMAGE_URL_RE.test(hint) || /^https?:\/\//i.test(hint) ? hint : '';
 }
 
 function extractYouTubeId(value) {
@@ -504,6 +758,8 @@ function parseCommand(text) {
   if (/^(bantuan|help|start)$/.test(lower)) return { type: 'help' };
   if (/^(daftar|list)$/.test(lower)) return { type: 'list' };
   if (/^id$/.test(lower)) return { type: 'id' };
+  if (/^(?:cek|check|periksa)\s+(?:web|website|situs)$/.test(lower)) return { type: 'web_check' };
+  if (/^cekweb$/.test(lower)) return { type: 'web_check' };
 
   const listMatch = trimmed.match(/^daftar\s+(.+)$/i);
   if (listMatch) {
@@ -569,12 +825,12 @@ function parseCommand(text) {
     /^(?:ubah|edit)\s+(?:musik|music|lagu)\s*[:-]?\s*([\s\S]+)$/i
   );
   if (updateMusicMatch) {
-    const [id, title, artist, album, linkRaw] = updateMusicMatch[1]
+    const [id, title, artist, album, linkRaw, coverHint] = updateMusicMatch[1]
       .split('|')
       .map((part) => part.trim());
     const youtubeId = extractYouTubeId(linkRaw);
     if (id && title && artist && album && youtubeId) {
-      return { type: 'music_update', id, title, artist, album, youtubeId };
+      return { type: 'music_update', id, title, artist, album, youtubeId, coverHint };
     }
     return { type: 'music_invalid_update' };
   }
@@ -607,12 +863,12 @@ function parseCommand(text) {
 
   const musicMatch = trimmed.match(/^(?:musik|music|lagu)\b\s*[:-]?\s*([\s\S]+)$/i);
   if (musicMatch) {
-    const [title, artist, album, linkRaw] = musicMatch[1]
+    const [title, artist, album, linkRaw, coverHint] = musicMatch[1]
       .split('|')
       .map((part) => part.trim());
     const youtubeId = extractYouTubeId(linkRaw);
     if (title && artist && album && youtubeId) {
-      return { type: 'music_publish', title, artist, album, youtubeId };
+      return { type: 'music_publish', title, artist, album, youtubeId, coverHint };
     }
     return { type: 'music_invalid_publish' };
   }
@@ -642,7 +898,13 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'help' || command.type === 'unknown') {
-    await sendTelegramReply(chatId, HELP_TEXT);
+    await sendTelegramReply(chatId, HELP_TEXT, MAIN_MENU_KEYBOARD);
+    return;
+  }
+
+  if (command.type === 'web_check') {
+    await sendTelegramReply(chatId, 'Memeriksa website, tunggu sebentar...');
+    await sendTelegramReply(chatId, await buildWebsiteReport({ websiteUrl: WEBSITE_URL, store }));
     return;
   }
 
@@ -772,10 +1034,12 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'music_publish') {
     const media = await saveTelegramMedia(message);
-    const track = await createMusic({ ...command, coverUrl: media?.url || '' });
+    const coverUrl = pickMusicCover(media, command.coverHint);
+    const { title, artist, album, youtubeId } = command;
+    const track = await createMusic({ title, artist, album, youtubeId, coverUrl });
     await sendTelegramReply(
       chatId,
-      `Musik tersimpan di aplikasi Music.\n${track.title} — ${track.artist}\nYouTube ID: ${track.youtubeId}\nID: ${track.id}`
+      `Musik tersimpan di aplikasi Music.\n${track.title} — ${track.artist}\nYouTube ID: ${track.youtubeId}\n${coverUrl ? 'Gambar album: ya' : 'Gambar album: thumbnail YouTube (tidak ada gambar dilampirkan)'}\nID: ${track.id}`
     );
     return;
   }
@@ -816,14 +1080,16 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'music_update') {
     const media = await saveTelegramMedia(message);
-    const track = await updateMusic(command.id, { ...command, coverUrl: media?.url || '' });
+    const coverUrl = pickMusicCover(media, command.coverHint);
+    const { title, artist, album, youtubeId } = command;
+    const track = await updateMusic(command.id, { title, artist, album, youtubeId, coverUrl });
     if (!track) {
       await sendTelegramReply(chatId, `Musik ${command.id} tidak ditemukan.`);
       return;
     }
     await sendTelegramReply(
       chatId,
-      `Musik diperbarui.\n${track.title} — ${track.artist}\nYouTube ID: ${track.youtubeId}\nID: ${track.id}`
+      `Musik diperbarui.\n${track.title} — ${track.artist}\nYouTube ID: ${track.youtubeId}\n${coverUrl ? 'Gambar album diganti.' : 'Gambar album tetap seperti sebelumnya.'}\nID: ${track.id}`
     );
     return;
   }
@@ -887,7 +1153,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   if (command.type === 'music_invalid_publish') {
     await sendTelegramReply(
       chatId,
-      'Format: musik: Judul | Artis | Album | Link/ID YouTube Music\nLink YouTube harus valid.'
+      'Format: musik: Judul | Artis | Album | Link/ID YouTube Music\nLampirkan gambar album pada pesan ini, atau taruh URL gambar di kolom ke-5.\nLink YouTube harus valid.'
     );
     return;
   }
@@ -895,7 +1161,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   if (command.type === 'music_invalid_update') {
     await sendTelegramReply(
       chatId,
-      'Format: ubah musik: ID | Judul | Artis | Album | Link/ID YouTube'
+      'Format: ubah musik: ID | Judul | Artis | Album | Link/ID YouTube\nLampirkan gambar album baru bila ingin mengganti cover.'
     );
     return;
   }
@@ -961,6 +1227,11 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 }
 
 async function handleUpdate(update) {
+  if (update.callback_query) {
+    await handleCallbackQuery(update.callback_query);
+    return;
+  }
+
   const message = update.message;
   const text = message?.text || message?.caption;
   if (!message || !text) return;
@@ -1014,12 +1285,13 @@ function delay(ms) {
 
 async function pollTelegram() {
   console.log('[telegram] bot started (long polling)');
+  await registerBotCommands();
   while (!pollingStopped) {
     try {
       const updates = await callTelegram('getUpdates', {
         offset: updateOffset,
         timeout: 30,
-        allowed_updates: ['message'],
+        allowed_updates: ['message', 'callback_query'],
       });
       for (const update of updates) {
         updateOffset = update.update_id + 1;

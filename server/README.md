@@ -214,12 +214,20 @@ daftar musik
 hapus musik <id>
 ```
 
-Link YouTube (biasa, `youtu.be`, atau YouTube Music) otomatis diubah menjadi **video ID** untuk pemutar musik. Lampirkan foto jika ingin cover khusus; jika tidak, cover memakai thumbnail YouTube.
+Link YouTube (biasa, `youtu.be`, atau YouTube Music) otomatis diubah menjadi **video ID** untuk pemutar musik.
+
+Gambar album/lagu punya dua cara:
+
+1. Lampirkan gambar pada pesan yang sama dengan perintah. Ini cara yang disarankan.
+2. Taruh URL gambar di kolom ke-5.
+
+Kalau tidak ada gambar, cover memakai thumbnail YouTube. Video yang dilampirkan diabaikan (hanya gambar yang dipakai). Saat `ubah musik`, kirim gambar baru untuk mengganti cover; tanpa gambar, cover lama tetap dipakai.
 
 Contoh:
 
 ```
 musik: Resonance | HOME | Odyssey | https://music.youtube.com/watch?v=8GW6sLrK40k
+musik: Resonance | HOME | Odyssey | 8GW6sLrK40k | https://contoh.com/album.jpg
 ```
 
 ### Produk & paket aplikasi Shop
@@ -241,7 +249,11 @@ produk: Aura UI Kit | UI Kits | Rp 450.000 | Komponen React siap pakai.
 
 ### Media (foto/video)
 
-Media yang dilampirkan diunduh bot ke `MEDIA_DIR` (default `server/data/media`, di Docker `/data/media`) lalu disajikan di `GET /media/<nama-file>`. Batas unduhan bot Telegram adalah **20 MB** per file; jika lebih, kompres dulu atau gunakan URL media publik di kolom media.
+Media yang dilampirkan bot diunggah ke **Supabase Storage**, bucket publik `media` (bisa diganti lewat `SUPABASE_MEDIA_BUCKET`). Bucket dibuat otomatis saat upload pertama. Hasilnya berupa URL penuh, mis. `https://<proyek>.supabase.co/storage/v1/object/public/media/media-xxx.jpg`, jadi gambar langsung tampil di website tanpa env tambahan.
+
+Kalau `SUPABASE_URL` kosong (mode file JSON), media disimpan ke `MEDIA_DIR` (default `server/data/media`, di Docker `/data/media`) dan disajikan di `GET /media/<nama-file>`. Mode ini butuh `VITE_CONTENT_API` di website, dan file bisa hilang saat Railway redeploy bila volume belum dipasang.
+
+Batas unduhan bot Telegram adalah **20 MB** per file; jika lebih, kompres dulu atau gunakan URL media publik di kolom media.
 
 ### Lainnya
 
@@ -250,9 +262,44 @@ daftar        # 5 notifikasi terakhir
 hapus <id>    # hapus notifikasi
 id            # lihat ID Telegram Anda
 bantuan       # panduan format
+cek web       # periksa website dan data, cari error
+```
+
+### Cek website (`cek web`)
+
+Isi dulu `WEBSITE_URL` di Railway, contoh `WEBSITE_URL=https://namasitus.vercel.app`, lalu redeploy bot. Tanpa variabel ini bot hanya membalas cara mengisinya.
+
+Bot memeriksa hal berikut, lalu mengirim laporan `OK` / `GAGAL` per item:
+
+- Halaman `/`, `/news`, `/portfolio`, `/shop`, `/music` — status 200 dan wadah aplikasi ada.
+- File JS dan CSS yang dirujuk `index.html` — status 200, bukan 404. Ini menangkap kasus Vercel masih memakai build lama.
+- Isi tabel `articles`, `projects`, `products`, `music`, `notifications` — jumlah baris, atau pesan error izin Supabase.
+- Mode penyimpanan bot: Supabase atau file JSON.
+
+Bila ada yang gagal, bot menambahkan saran perbaikan di bawah laporan. Contoh hasil saat deployment Vercel sudah dihapus:
+
+```
+GAGAL — Beranda: status 404, deployment Vercel tidak ada / sudah dihapus
+Saran:
+- Deployment hilang: buka Vercel, Redeploy commit terbaru, lalu Promote to Production.
 ```
 
 Perintah dengan garis miring juga didukung, mis. `/daftar` dan `/hapus <id>`.
+
+### Menu tombol
+
+Kirim `bantuan` atau `/start` untuk membuka menu. Menu memakai tombol, jadi tidak perlu mengetik perintah:
+
+```
+📰 Berita   | 🎨 Portfolio
+🛍 Produk   | 🎵 Musik
+🔔 Notifikasi | 🧪 Cek Web
+💡 Panduan singkat
+```
+
+Tiap tombol mengganti isi pesan menu dengan panduan bagian itu. Tombol `« Menu utama` kembali ke menu awal. Tombol `🧪 Cek Web` langsung menjalankan pemeriksaan website.
+
+Bot juga mengisi daftar perintah di tombol `/` Telegram: `/bantuan`, `/daftar`, `/cekweb`, `/id`.
 
 Jika bot dipakai di grup, matikan **Group Privacy** lewat BotFather agar bot dapat membaca perintah, atau kirim perintah lewat chat pribadi dengan bot.
 
