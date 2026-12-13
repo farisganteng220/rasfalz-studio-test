@@ -34,10 +34,8 @@ export const PortfolioApp: React.FC = () => {
     };
   }, []);
 
-  const projects = useMemo(() => {
-    const seen = new Set(serverProjects.map((project) => project.id));
-    return [...serverProjects, ...portfolio.projects.filter((project) => !seen.has(project.id))];
-  }, [serverProjects, portfolio.projects]);
+  // Hanya data Supabase/bot. Data template sudah dihapus.
+  const projects = useMemo(() => serverProjects, [serverProjects]);
 
   const switchFilter = (sidebarId: string, hash: string) => {
     setActiveContextual('portfolio', sidebarId);

@@ -1,13 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Search, X, AppWindow, Briefcase, FileText, ShoppingBag, ArrowRight } from 'lucide-react';
+import { Search, X, AppWindow, ArrowRight } from 'lucide-react';
 import { useWindowStore } from '../store/useWindowStore';
 import { useTranslation } from '../i18n';
 import { APPS } from '../data/apps';
-import { PROJECTS } from '../data/projects';
-import { ARTICLES } from '../data/articles';
-import { PRODUCTS } from '../data/products';
 
 export const GlobalSearch: React.FC = () => {
   const { t } = useTranslation();
@@ -39,9 +36,6 @@ export const GlobalSearch: React.FC = () => {
 
   const searchResults = useMemo(() => {
     const appCat = t('global_search.category_app');
-    const projCat = t('global_search.category_project');
-    const artCat = t('global_search.category_article');
-    const prodCat = t('global_search.category_product');
 
     if (!query.trim()) {
       return APPS.slice(0, 5).map((app) => {
@@ -96,64 +90,8 @@ export const GlobalSearch: React.FC = () => {
       }
     });
 
-    // Search Projects
-    PROJECTS.forEach((proj) => {
-      if (
-        proj.title.toLowerCase().includes(q) ||
-        proj.subtitle.toLowerCase().includes(q) ||
-        proj.category.toLowerCase().includes(q)
-      ) {
-        results.push({
-          id: `proj-${proj.id}`,
-          title: proj.title,
-          category: `${projCat} (${proj.category})`,
-          subtitle: proj.subtitle,
-          icon: Briefcase,
-          action: () => {
-            openWindow('portfolio', t('apps.portfolio.name'));
-            navigate('/portfolio');
-            toggleSearch(false);
-          },
-        });
-      }
-    });
-
-    // Search Articles
-    ARTICLES.forEach((art) => {
-      if (art.title.toLowerCase().includes(q) || art.category.toLowerCase().includes(q)) {
-        results.push({
-          id: `art-${art.id}`,
-          title: art.title,
-          category: artCat,
-          subtitle: art.excerpt,
-          icon: FileText,
-          action: () => {
-            openWindow('news', t('apps.news.name'));
-            navigate('/news');
-            toggleSearch(false);
-          },
-        });
-      }
-    });
-
-    // Search Products
-    PRODUCTS.forEach((prod) => {
-      if (prod.name.toLowerCase().includes(q) || prod.category.toLowerCase().includes(q)) {
-        results.push({
-          id: `prod-${prod.id}`,
-          title: prod.name,
-          category: `${prodCat} (${prod.formattedPrice})`,
-          subtitle: prod.description,
-          icon: ShoppingBag,
-          action: () => {
-            openWindow('shop', t('apps.shop.name'));
-            navigate('/shop');
-            toggleSearch(false);
-          },
-        });
-      }
-    });
-
+    // Data berita, portofolio, dan produk kini hanya dari Supabase, jadi
+    // pencarian tidak lagi memakai daftar template.
     return results;
   }, [query, openWindow, navigate, toggleSearch, t]);
 

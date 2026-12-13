@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Search, X, ArrowRight, Layers, Tag } from 'lucide-react';
-import { siteConfig, NewsArticle } from '../config/siteConfig';
+import type { NewsArticle } from '../config/siteConfig';
 import { AppShell } from '../components/shell/AppShell';
 import { ArticleReader } from '../components/news/ArticleReader';
 import { useDeviceStore } from '../store/useDeviceStore';
@@ -109,14 +109,8 @@ export const NewsApp: React.FC = () => {
     };
   }, []);
 
-  const rawArticles = useMemo<NewsArticle[]>(() => {
-    const fallback = siteConfig?.studioArticles?.length
-      ? siteConfig.studioArticles
-      : siteConfig?.news?.articles || [];
-    if (!serverArticles.length) return fallback;
-    const serverIds = new Set(serverArticles.map((article) => article.id));
-    return [...serverArticles, ...fallback.filter((article) => !serverIds.has(article.id))];
-  }, [serverArticles]);
+  // Hanya data Supabase/bot. Data template sudah dihapus.
+  const rawArticles = useMemo<NewsArticle[]>(() => serverArticles, [serverArticles]);
 
   // Determine active section from URL hash or sidebar store
   const activeSection: NewsSectionId = useMemo(() => {

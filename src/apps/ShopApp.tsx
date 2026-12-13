@@ -14,7 +14,7 @@ import {
   Palette,
   Package,
 } from 'lucide-react';
-import { siteConfig, ShopProduct } from '../config/siteConfig';
+import type { ShopProduct } from '../config/siteConfig';
 import { fetchServerProducts } from '../lib/serverContent';
 import { AppShell } from '../components/shell/AppShell';
 import { useSidebarStore } from '../store/useSidebarStore';
@@ -233,10 +233,8 @@ export const ShopApp: React.FC = () => {
     };
   }, []);
 
-  const products = useMemo(() => {
-    const seen = new Set(serverProducts.map((product) => product.id));
-    return [...serverProducts, ...siteConfig.shop.products.filter((product) => !seen.has(product.id))];
-  }, [serverProducts]);
+  // Hanya data Supabase/bot. Data template sudah dihapus.
+  const products = useMemo(() => serverProducts, [serverProducts]);
 
   const copyToClipboard = (text: string, id: string) => {
     playHapticClick?.();
