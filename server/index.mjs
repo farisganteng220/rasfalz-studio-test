@@ -76,7 +76,36 @@ const store = createStore({
     products: PRODUCTS_FILE,
     music: MUSIC_FILE,
   },
+  mediaDir: MEDIA_DIR,
 });
+
+/** Nama tampilan tiap jenis data untuk laporan salin data. */
+const SYNC_LABELS = {
+  news: 'Berita',
+  portfolio: 'Portfolio',
+  products: 'Produk',
+  music: 'Musik',
+};
+
+/** Susun laporan hasil salin data lokal ke Supabase. */
+function formatSyncReport(report) {
+  if (!report.cloud) {
+    return 'Supabase belum diatur. Isi SUPABASE_URL dan SUPABASE_SERVICE_KEY dulu.\nData lama tetap di file JSON.';
+  }
+  const lines = ['SALIN DATA LAMA → SUPABASE', DIVIDER];
+  let total = 0;
+  for (const [kind, info] of Object.entries(report.tables)) {
+    total += info.masuk;
+    const name = SYNC_LABELS[kind] || kind;
+    const parts = [`masuk ${info.masuk}`];
+    if (info.lewati) parts.push(`sudah ada ${info.lewati}`);
+    if (info.gagal) parts.push(`gagal ${info.gagal}`);
+    if (info.media) parts.push(`gambar ${info.media}`);
+    lines.push(`• ${name}: ${parts.join(', ')}`);
+  }
+  lines.push('', total > 0 ? `Selesai. ${total} data baru masuk Supabase.` : 'Tidak ada data baru. Semua sudah ada di Supabase.');
+  return lines.join('\n');
+}
 
 /** Telegram Bot API only allows bots to download files up to 20 MB. */
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
@@ -175,6 +204,7 @@ const HELP_TEXT = [
   'cek web — cek halaman, file, dan data Supabase',
   '',
   'ℹ️ LAINNYA',
+  'sinkron — salin data lama di bot ke Supabase',
   'id — lihat ID Telegram Anda',
   'bantuan — tampilkan menu ini',
 ].join('\n');
@@ -302,6 +332,7 @@ const MAIN_MENU_KEYBOARD = {
       { text: '🔔 Notifikasi', callback_data: 'guide:notifikasi' },
       { text: '🧪 Cek Web', callback_data: 'action:cekweb' },
     ],
+    [{ text: '🔄 Sinkron data lama', callback_data: 'action:sync' }],
     [{ text: '💡 Panduan singkat', callback_data: 'guide:ringkas' }],
   ],
 };
@@ -583,6 +614,22 @@ async function handleCallbackQuery(query) {
     return;
   }
 
+  if (data === 'action:sync') {
+    await editTelegramMessage(chatId, messageId, '🔄 Menyalin data lama ke Supabase...');
+    try {
+      const report = await store.syncFromFiles();
+      await editTelegramMessage(chatId, messageId, formatSyncReport(report), BACK_KEYBOARD);
+    } catch (error) {
+      await editTelegramMessage(
+        chatId,
+        messageId,
+        `Salin data gagal.\n\nPenyebab: ${String(error.message || error).slice(0, 300)}`,
+        BACK_KEYBOARD
+      );
+    }
+    return;
+  }
+
   if (data === 'action:cekweb') {
     await editTelegramMessage(chatId, messageId, '🧪 Memeriksa website, tunggu sebentar...');
     try {
@@ -760,6 +807,7 @@ function parseCommand(text) {
   if (/^id$/.test(lower)) return { type: 'id' };
   if (/^(?:cek|check|periksa)\s+(?:web|website|situs)$/.test(lower)) return { type: 'web_check' };
   if (/^cekweb$/.test(lower)) return { type: 'web_check' };
+  if (/^(sinkron|sync|migrasi)$/.test(lower)) return { type: 'sync' };
 
   const listMatch = trimmed.match(/^daftar\s+(.+)$/i);
   if (listMatch) {
@@ -899,6 +947,12 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'help' || command.type === 'unknown') {
     await sendTelegramReply(chatId, HELP_TEXT, MAIN_MENU_KEYBOARD);
+    return;
+  }
+
+  if (command.type === 'sync') {
+    const report = await store.syncFromFiles();
+    await sendTelegramReply(chatId, formatSyncReport(report), MAIN_MENU_KEYBOARD);
     return;
   }
 
@@ -1408,6 +1462,18 @@ server.listen(PORT, () => {
   }
   if (!ADMIN_IDS.length) {
     console.warn('[server] ADMIN_TELEGRAM_IDS is empty – messages will be ignored');
+  }
+  if (store.cloud) {
+    void store
+      .syncFromFiles()
+      .then((report) => {
+        const total = Object.values(report.tables).reduce((sum, info) => sum + info.masuk, 0);
+        console.log(`[sync] data lama → Supabase: ${total} baru masuk`);
+        for (const [kind, info] of Object.entries(report.tables)) {
+          if (info.masuk || info.gagal) console.log(`[sync] ${kind}: masuk ${info.masuk}, gagal ${info.gagal}`);
+        }
+      })
+      .catch((error) => console.warn('[sync] gagal:', error.message));
   }
   if (BOT_TOKEN) void pollTelegram();
 });

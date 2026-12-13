@@ -301,6 +301,23 @@ Tiap tombol mengganti isi pesan menu dengan panduan bagian itu. Tombol `« Menu 
 
 Bot juga mengisi daftar perintah di tombol `/` Telegram: `/bantuan`, `/daftar`, `/cekweb`, `/id`.
 
+### Salin data lama ke Supabase
+
+Data berita, produk, portofolio, dan musik yang dulu ditulis ke file JSON tidak otomatis pindah ke Supabase. Bot menyalinnya dengan cara ini:
+
+- Otomatis sekali setiap bot mulai, bila `SUPABASE_URL` dan `SUPABASE_SERVICE_KEY` terisi.
+- Manual lewat menu: tombol `🔄 Sinkron data lama`, atau perintah `sinkron`.
+
+Aturan salin:
+
+- Hanya data yang ID-nya belum ada di Supabase yang dimasukkan. Data yang sudah ada tidak diubah dan tidak digandakan.
+- ID lama dipakai ulang, jadi tautan ke data itu tetap sama.
+- Gambar lama berawalan `/media/...` diunggah ke Supabase Storage. Kolom gambarnya diganti URL penuh, jadi gambar tampil di website.
+- Data JSON tetap ada. Tidak ada yang dihapus.
+- Laporan perintah `sinkron` menampilkan jumlah masuk, jumlah yang dilewati, dan jumlah gagal.
+
+Bila laporan menulis `gagal`, periksa `schema.sql` sudah dijalankan dan `SUPABASE_SERVICE_KEY` memakai kunci `service_role`.
+
 Jika bot dipakai di grup, matikan **Group Privacy** lewat BotFather agar bot dapat membaca perintah, atau kirim perintah lewat chat pribadi dengan bot.
 
 ## Keamanan

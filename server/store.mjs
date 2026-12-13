@@ -4,7 +4,26 @@
  * Kalau tidak, data ditulis ke file JSON seperti sebelumnya.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
+
+/** Kolom gambar tiap jenis data. */
+const MEDIA_FIELDS = {
+  news: 'coverImage',
+  portfolio: 'coverImage',
+  products: 'coverImage',
+  music: 'coverUrl',
+};
+
+const MEDIA_TYPES = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+};
 
 const TABLES = {
   notifications: 'notifications',
@@ -78,10 +97,16 @@ function fromRow(kind, row) {
   return item;
 }
 
-export function createStore({ supabaseUrl = '', supabaseKey = '', files = {} } = {}) {
+export function createStore({
+  supabaseUrl = '',
+  supabaseKey = '',
+  files = {},
+  mediaDir = process.env.MEDIA_DIR || '',
+} = {}) {
   const url = String(supabaseUrl || '').replace(/\/+$/, '');
   const key = String(supabaseKey || '');
   const cloud = Boolean(url && key);
+  const mediaRoot = mediaDir ? resolve(mediaDir) : '';
   const bucket = process.env.SUPABASE_MEDIA_BUCKET || 'media';
   let bucketReady = false;
 
@@ -226,7 +251,76 @@ export function createStore({ supabaseUrl = '', supabaseKey = '', files = {} } =
     return `${url}/storage/v1/object/public/${bucket}/${name}`;
   }
 
-  return { cloud, list, insert, patch, remove, uploadMedia };
+  /**
+   * Unggah file lama di MEDIA_DIR ke Supabase Storage, lalu kembalikan URL penuh.
+   * Jalur lokal seperti /media/media-abc.jpg menjadi URL Supabase.
+   * Mengembalikan '' bila file tidak ada atau unggahan gagal.
+   */
+  async function publishLocalMedia(publicPath) {
+    if (!cloud || !mediaRoot) return '';
+    const name = String(publicPath).replace(/^\/?media\//, '');
+    if (!name) return '';
+    const file = resolve(mediaRoot, name);
+    try {
+      if (!existsSync(file)) return '';
+      const ext = basename(file).split('.').pop().toLowerCase();
+      const buffer = readFileSync(file);
+      return await uploadMedia(`lama-${basename(file)}`, buffer, MEDIA_TYPES[ext] || 'application/octet-stream');
+    } catch (error) {
+      console.warn(`[store] unggah ${name} gagal:`, error.message);
+      return '';
+    }
+  }
+
+  /**
+   * Salin data yang masih ada di file JSON ke Supabase.
+   * Hanya baris yang belum ada di Supabase yang dimasukkan. ID lama dipakai ulang.
+   */
+  async function syncFromFiles(kinds = ['news', 'portfolio', 'products', 'music']) {
+    const report = { cloud, tables: {} };
+    if (!cloud) return report;
+
+    for (const kind of kinds) {
+      const table = TABLES[kind];
+      if (!table) continue;
+      const items = readFile(files[kind]);
+      const info = { lokal: items.length, masuk: 0, lewati: 0, gagal: 0, media: 0 };
+      report.tables[kind] = info;
+      if (!items.length) continue;
+
+      let existing;
+      const rows = await request(table);
+      existing = new Set(rows.map((row) => String(row.id)));
+
+      for (const item of items) {
+        if (!item || !item.id || existing.has(String(item.id))) {
+          info.lewati += 1;
+          continue;
+        }
+        const entry = { ...item };
+        const field = MEDIA_FIELDS[kind];
+        if (field && typeof entry[field] === 'string' && entry[field].startsWith('/media/')) {
+          const newUrl = await publishLocalMedia(entry[field]);
+          if (newUrl) {
+            entry[field] = newUrl;
+            info.media += 1;
+          }
+        }
+        try {
+          await request(table, { method: 'POST', body: toRow(kind, entry) });
+          info.masuk += 1;
+          existing.add(String(item.id));
+        } catch (error) {
+          info.gagal += 1;
+          console.error(`[store] salin ${kind} ${item.id} gagal:`, error.message);
+        }
+      }
+    }
+
+    return report;
+  }
+
+  return { cloud, list, insert, patch, remove, uploadMedia, syncFromFiles };
 }
 
 export default createStore;
