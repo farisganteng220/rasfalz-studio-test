@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Image as ImageIcon, X, Check, Moon, Sun } from 'lucide-react';
+import { Image as ImageIcon, X, Check, Moon, Sun, RotateCcw } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useWindowStore } from '../store/useWindowStore';
@@ -13,6 +13,9 @@ const DEFAULT_WALLPAPERS = [
   { id: 'grain', name: 'Minimal Grain', url: '/wallpapers/grain.jpg', thumbnail: '/wallpapers/thumb-grain.jpg' },
   { id: 'obsidian', name: 'Dark Obsidian', url: '/wallpapers/obsidian.jpg', thumbnail: '/wallpapers/thumb-obsidian.jpg' },
 ];
+
+/** Wallpaper bawaan tampilan desktop/tablet. */
+export const DEFAULT_WALLPAPER_ID = 'void';
 
 type ToneTag = 'dark' | 'light' | null;
 
@@ -217,14 +220,30 @@ export const WallpaperSwitcher: React.FC = () => {
                 <span className="font-semibold text-neutral-900 dark:text-white tracking-tight">{t('wallpaper_switcher.title')}</span>
                 <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-normal">· {activeItem?.name}</span>
               </div>
-              <button
-                onClick={() => toggleWallpaperPicker(false)}
-                className="w-5 h-5 rounded-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-black/5 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
-                title={t('common.close')}
-                aria-label={t('common.close')}
-              >
-                <X size={12} />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setWallpaper(DEFAULT_WALLPAPER_ID)}
+                  className={`h-5 px-1.5 rounded-full flex items-center gap-1 text-[9.5px] font-medium tracking-tight transition-colors ${
+                    wallpaper === DEFAULT_WALLPAPER_ID
+                      ? 'bg-black/10 text-neutral-900 dark:bg-white/20 dark:text-white'
+                      : 'text-neutral-500 hover:text-neutral-900 hover:bg-black/5 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/10'
+                  }`}
+                  title={t('wallpaper_switcher.set_default')}
+                  aria-label={t('wallpaper_switcher.set_default')}
+                  aria-pressed={wallpaper === DEFAULT_WALLPAPER_ID}
+                >
+                  <RotateCcw size={10} />
+                  {t('wallpaper_switcher.default')}
+                </button>
+                <button
+                  onClick={() => toggleWallpaperPicker(false)}
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-black/5 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
+                  title={t('common.close')}
+                  aria-label={t('common.close')}
+                >
+                  <X size={12} />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 w-full">
@@ -262,13 +281,29 @@ export const WallpaperSwitcher: React.FC = () => {
                 <span className="font-semibold text-neutral-900 dark:text-white tracking-tight">{t('wallpaper_switcher.title')}</span>
                 <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-normal">· {activeItem?.name}</span>
               </div>
-              <button
-                onClick={() => toggleWallpaperPicker(false)}
-                className="w-6 h-6 rounded-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-black/5 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
-                aria-label={t('common.close')}
-              >
-                <X size={14} />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setWallpaper(DEFAULT_WALLPAPER_ID)}
+                  className={`h-6 px-2 rounded-full flex items-center gap-1 text-[10px] font-medium tracking-tight transition-colors ${
+                    wallpaper === DEFAULT_WALLPAPER_ID
+                      ? 'bg-black/10 text-neutral-900 dark:bg-white/20 dark:text-white'
+                      : 'text-neutral-500 hover:text-neutral-900 hover:bg-black/5 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/10'
+                  }`}
+                  title={t('wallpaper_switcher.set_default')}
+                  aria-label={t('wallpaper_switcher.set_default')}
+                  aria-pressed={wallpaper === DEFAULT_WALLPAPER_ID}
+                >
+                  <RotateCcw size={11} />
+                  {t('wallpaper_switcher.default')}
+                </button>
+                <button
+                  onClick={() => toggleWallpaperPicker(false)}
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-black/5 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
+                  aria-label={t('common.close')}
+                >
+                  <X size={14} />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5 w-full">

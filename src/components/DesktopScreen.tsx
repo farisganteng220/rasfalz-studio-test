@@ -70,7 +70,6 @@ export const DesktopScreen: React.FC = () => {
     { id: 'news', nameKey: 'apps.news.name', icon: Newspaper, route: '/news' },
     { id: 'shop', nameKey: 'apps.shop.name', icon: ShoppingBag, route: '/shop' },
     { id: 'donation', nameKey: 'apps.donation.name', icon: HeartHandshake, route: '/donation' },
-    { id: 'accessibility', nameKey: 'apps.accessibility.name', icon: Sliders, route: '/accessibility' },
   ];
 
   const handleLaunch = (appId: string, route: string) => {

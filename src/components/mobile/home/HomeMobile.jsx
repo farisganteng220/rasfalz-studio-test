@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDeviceStore } from '../../../store/useDeviceStore';
 import { useMobileDrawerStore } from '../../../store/useMobileDrawerStore';
 
-import { WallpaperPattern } from './WallpaperPattern';
+import { MobileWallpaper } from './MobileWallpaper';
 import { StatusBar } from './StatusBar';
 import { DigitalClockWidget } from './DigitalClockWidget';
 import { DonationShortcut, ProfileShortcut } from './ContactShortcut';
@@ -66,9 +66,9 @@ export const HomeMobile = () => {
       onTouchEnd={handleTouchEnd}
       className="md:hidden relative w-full h-full overflow-hidden select-none flex flex-col bg-[#F4F4F6] dark:bg-[#000000] text-[#121312] dark:text-[#EEF1EE] transition-colors duration-300"
     >
-      {/* 1. Latar Pola Wallpaper Geometris (Fixed di belakang paling bawah, z-0) */}
+      {/* 1. Latar Wallpaper Beranda (default: pola geometris, atau foto pilihan) */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <WallpaperPattern opacity={0.22} />
+        <MobileWallpaper />
       </div>
 
       {/* 2. Status Bar Ringkas di Bagian Paling Atas */}

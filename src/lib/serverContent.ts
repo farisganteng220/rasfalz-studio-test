@@ -1,6 +1,7 @@
 import type { ProjectItem, ShopProduct } from '../config/siteConfig';
 import type { MusicTrack } from '../types';
 import { fetchContentList, resolveMediaUrl } from './serverApi';
+import { selectContent } from './supabaseContent';
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -65,21 +66,25 @@ function toTrack(value: unknown): MusicTrack | null {
   };
 }
 
+/** Supabase dulu; bot API jadi cadangan. */
 export async function fetchServerPortfolio(): Promise<ProjectItem[]> {
-  const items = await fetchContentList('/api/portfolio');
+  const rows = await selectContent('projects');
+  const items = rows.length ? rows : await fetchContentList('/api/portfolio');
   return items
     .map(toProject)
     .filter((project): project is ProjectItem => project !== null);
 }
 
 export async function fetchServerProducts(): Promise<ShopProduct[]> {
-  const items = await fetchContentList('/api/products');
+  const rows = await selectContent('products');
+  const items = rows.length ? rows : await fetchContentList('/api/products');
   return items
     .map(toProduct)
     .filter((product): product is ShopProduct => product !== null);
 }
 
 export async function fetchServerMusic(): Promise<MusicTrack[]> {
-  const items = await fetchContentList('/api/music');
+  const rows = await selectContent('music');
+  const items = rows.length ? rows : await fetchContentList('/api/music');
   return items.map(toTrack).filter((track): track is MusicTrack => track !== null);
 }

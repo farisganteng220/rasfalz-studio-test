@@ -1,5 +1,6 @@
 import type { NewsArticle } from '../config/siteConfig';
 import { CONTENT_API_BASE, resolveMediaUrl } from './serverApi';
+import { selectContent } from './supabaseContent';
 
 const CATEGORIES = new Set<NewsArticle['category']>([
   'STUDIO',
@@ -66,8 +67,14 @@ function toNewsArticle(value: unknown): NewsArticle | null {
   };
 }
 
-/** Empty array when no content API is configured or the server is unreachable. */
-export async function fetchServerNews(): Promise<NewsArticle[]> {
+function sortNews(articles: NewsArticle[]): NewsArticle[] {
+  return articles.sort(
+    (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+  );
+}
+
+/** Berita dari bot API. Array kosong bila API tidak diatur atau tidak terjangkau. */
+async function fetchApiNews(): Promise<NewsArticle[]> {
   if (!CONTENT_API_BASE) return [];
   try {
     // Cache buster: keep the list fresh after a Telegram post.
@@ -79,14 +86,25 @@ export async function fetchServerNews(): Promise<NewsArticle[]> {
     const payload = await response.json();
     const items = Array.isArray(payload) ? payload : payload?.news;
     if (!Array.isArray(items)) return [];
-    return items
-      .map(toNewsArticle)
-      .filter((article): article is NewsArticle => article !== null)
-      .sort(
-        (a, b) =>
-          new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
-      );
+    return sortNews(
+      items
+        .map(toNewsArticle)
+        .filter((article): article is NewsArticle => article !== null)
+    );
   } catch {
     return [];
   }
+}
+
+/** Supabase dulu; bot API jadi cadangan. */
+export async function fetchServerNews(): Promise<NewsArticle[]> {
+  const rows = await selectContent('articles');
+  if (rows.length) {
+    return sortNews(
+      rows
+        .map(toNewsArticle)
+        .filter((article): article is NewsArticle => article !== null)
+    );
+  }
+  return fetchApiNews();
 }

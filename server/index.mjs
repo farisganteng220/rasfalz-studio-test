@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createStore } from './store.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -59,6 +60,19 @@ const MUSIC_FILE = process.env.MUSIC_FILE
 const MEDIA_DIR = process.env.MEDIA_DIR
   ? resolve(process.env.MEDIA_DIR)
   : resolve(__dirname, 'data/media');
+
+/** Supabase jadi database utama; file JSON hanya cadangan saat env kosong. */
+const store = createStore({
+  supabaseUrl: process.env.SUPABASE_URL || '',
+  supabaseKey: process.env.SUPABASE_SERVICE_KEY || '',
+  files: {
+    notifications: DATA_FILE,
+    news: NEWS_FILE,
+    portfolio: PORTFOLIO_FILE,
+    products: PRODUCTS_FILE,
+    music: MUSIC_FILE,
+  },
+});
 
 /** Telegram Bot API only allows bots to download files up to 20 MB. */
 const MAX_MEDIA_BYTES = 20 * 1024 * 1024;
@@ -157,22 +171,8 @@ const HELP_TEXT = [
 /* Storage                                                             */
 /* ------------------------------------------------------------------ */
 
-function readNotifications() {
-  try {
-    if (!existsSync(DATA_FILE)) return [];
-    const parsed = JSON.parse(readFileSync(DATA_FILE, 'utf8'));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.error('[notifications] failed to read store:', error.message);
-    return [];
-  }
-}
-
-function writeNotifications(notifications) {
-  mkdirSync(dirname(DATA_FILE), { recursive: true });
-  const tmp = `${DATA_FILE}.tmp`;
-  writeFileSync(tmp, JSON.stringify(notifications, null, 2), 'utf8');
-  renameSync(tmp, DATA_FILE);
+async function readNotifications() {
+  return store.list('notifications');
 }
 
 function sortNotifications(notifications) {
@@ -181,36 +181,19 @@ function sortNotifications(notifications) {
   );
 }
 
-function createNotification({ category, title, message, appId }) {
-  const notifications = readNotifications();
-  const notification = {
+async function createNotification({ category, title, message, appId }) {
+  return store.insert('notifications', {
     id: `notif-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     category,
     title,
     message,
     createdAt: new Date().toISOString(),
     ...(appId ? { appId } : {}),
-  };
-  writeNotifications(sortNotifications([notification, ...notifications]));
-  return notification;
+  });
 }
 
-function readNews() {
-  try {
-    if (!existsSync(NEWS_FILE)) return [];
-    const parsed = JSON.parse(readFileSync(NEWS_FILE, 'utf8'));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.error('[news] failed to read store:', error.message);
-    return [];
-  }
-}
-
-function writeNews(articles) {
-  mkdirSync(dirname(NEWS_FILE), { recursive: true });
-  const tmp = `${NEWS_FILE}.tmp`;
-  writeFileSync(tmp, JSON.stringify(articles, null, 2), 'utf8');
-  renameSync(tmp, NEWS_FILE);
+async function readNews() {
+  return store.list('news');
 }
 
 function sortNews(articles) {
@@ -231,9 +214,8 @@ function newsReadTime(excerpt) {
 }
 
 function createNews({ title, excerpt, category, coverImage }) {
-  const articles = readNews();
   const now = new Date();
-  const article = {
+  return {
     id: `news-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     title,
     excerpt,
@@ -246,51 +228,25 @@ function createNews({ title, excerpt, category, coverImage }) {
     content: excerpt,
     createdAt: now.toISOString(),
   };
-  writeNews(sortNews([article, ...articles]));
-  return article;
 }
 
-function updateNews(id, { title, excerpt, category, coverImage }) {
-  const articles = readNews();
-  const index = articles.findIndex((article) => article.id === id);
-  if (index === -1) return null;
-  const updated = {
-    ...articles[index],
+async function updateNews(id, { title, excerpt, category, coverImage }) {
+  const existing = (await store.list('news')).find((article) => article.id === id);
+  if (!existing) return null;
+  const changes = {
     title,
     excerpt,
     category,
     readTime: newsReadTime(excerpt),
     content: excerpt,
     ...(coverImage ? { coverImage } : {}),
-    updatedAt: new Date().toISOString(),
   };
-  const next = [...articles];
-  next[index] = updated;
-  writeNews(sortNews(next));
-  return updated;
+  return store.patch('news', id, changes);
 }
 
 /* ------------------------------------------------------------------ */
 /* Generic stores (portfolio, produk, musik)                           */
 /* ------------------------------------------------------------------ */
-
-function readStore(file) {
-  try {
-    if (!existsSync(file)) return [];
-    const parsed = JSON.parse(readFileSync(file, 'utf8'));
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    console.error(`[store] failed to read ${file}:`, error.message);
-    return [];
-  }
-}
-
-function writeStore(file, items) {
-  mkdirSync(dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  writeFileSync(tmp, JSON.stringify(items, null, 2), 'utf8');
-  renameSync(tmp, file);
-}
 
 function sortByCreated(items) {
   return [...items].sort(
@@ -302,10 +258,9 @@ function newId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function createPortfolio({ title, description, category, liveUrl, year, mediaUrl, mediaKind }) {
-  const items = readStore(PORTFOLIO_FILE);
+async function createPortfolio({ title, description, category, liveUrl, year, mediaUrl, mediaKind }) {
   const isVideo = mediaKind === 'video';
-  const item = {
+  return store.insert('portfolio', {
     id: newId('portfolio'),
     title,
     description,
@@ -313,84 +268,53 @@ function createPortfolio({ title, description, category, liveUrl, year, mediaUrl
     year,
     liveUrl,
     coverImage: isVideo ? '' : mediaUrl,
-    ...(isVideo ? { videoUrl: mediaUrl } : {}),
+    videoUrl: isVideo ? mediaUrl : '',
     mediaType: isVideo ? 'video' : 'image',
     createdAt: new Date().toISOString(),
-  };
-  writeStore(PORTFOLIO_FILE, sortByCreated([item, ...items]));
-  return item;
+  });
 }
 
-function updatePortfolio(id, { title, description, category, liveUrl, year, mediaUrl, mediaKind }) {
-  const items = readStore(PORTFOLIO_FILE);
-  const index = items.findIndex((item) => item.id === id);
-  if (index === -1) return null;
-  const previous = items[index];
-  const nextMedia = mediaUrl
-    ? { coverImage: mediaKind === 'video' ? '' : mediaUrl, videoUrl: mediaKind === 'video' ? mediaUrl : undefined, mediaType: mediaKind }
-    : {};
-  const updated = {
-    ...previous,
-    title,
-    description,
-    category,
-    liveUrl,
-    year,
-    ...nextMedia,
-    updatedAt: new Date().toISOString(),
-  };
-  if (!updated.videoUrl) delete updated.videoUrl;
-  const next = [...items];
-  next[index] = updated;
-  writeStore(PORTFOLIO_FILE, sortByCreated(next));
-  return updated;
+async function updatePortfolio(id, { title, description, category, liveUrl, year, mediaUrl, mediaKind }) {
+  const existing = (await store.list('portfolio')).find((item) => item.id === id);
+  if (!existing) return null;
+  const changes = { title, description, category, liveUrl, year };
+  if (mediaUrl) {
+    changes.coverImage = mediaKind === 'video' ? '' : mediaUrl;
+    changes.videoUrl = mediaKind === 'video' ? mediaUrl : '';
+    changes.mediaType = mediaKind;
+  }
+  return store.patch('portfolio', id, changes);
 }
 
-function createProduct({ name, category, price, description, mediaUrl, mediaKind }) {
-  const items = readStore(PRODUCTS_FILE);
+async function createProduct({ name, category, price, description, mediaUrl, mediaKind }) {
   const isVideo = mediaKind === 'video';
-  const item = {
+  return store.insert('products', {
     id: newId('produk'),
     name,
     category,
     price,
     description,
     coverImage: isVideo ? '' : mediaUrl,
-    ...(isVideo ? { videoUrl: mediaUrl } : {}),
+    videoUrl: isVideo ? mediaUrl : '',
     mediaType: isVideo ? 'video' : 'image',
     createdAt: new Date().toISOString(),
-  };
-  writeStore(PRODUCTS_FILE, sortByCreated([item, ...items]));
-  return item;
+  });
 }
 
-function updateProduct(id, { name, category, price, description, mediaUrl, mediaKind }) {
-  const items = readStore(PRODUCTS_FILE);
-  const index = items.findIndex((item) => item.id === id);
-  if (index === -1) return null;
-  const previous = items[index];
-  const nextMedia = mediaUrl
-    ? { coverImage: mediaKind === 'video' ? '' : mediaUrl, videoUrl: mediaKind === 'video' ? mediaUrl : undefined, mediaType: mediaKind }
-    : {};
-  const updated = {
-    ...previous,
-    name,
-    category,
-    price,
-    description,
-    ...nextMedia,
-    updatedAt: new Date().toISOString(),
-  };
-  if (!updated.videoUrl) delete updated.videoUrl;
-  const next = [...items];
-  next[index] = updated;
-  writeStore(PRODUCTS_FILE, sortByCreated(next));
-  return updated;
+async function updateProduct(id, { name, category, price, description, mediaUrl, mediaKind }) {
+  const existing = (await store.list('products')).find((item) => item.id === id);
+  if (!existing) return null;
+  const changes = { name, category, price, description };
+  if (mediaUrl) {
+    changes.coverImage = mediaKind === 'video' ? '' : mediaUrl;
+    changes.videoUrl = mediaKind === 'video' ? mediaUrl : '';
+    changes.mediaType = mediaKind;
+  }
+  return store.patch('products', id, changes);
 }
 
-function createMusic({ title, artist, album, youtubeId, coverUrl }) {
-  const items = readStore(MUSIC_FILE);
-  const item = {
+async function createMusic({ title, artist, album, youtubeId, coverUrl }) {
+  return store.insert('music', {
     id: newId('music'),
     title,
     artist,
@@ -400,39 +324,20 @@ function createMusic({ title, artist, album, youtubeId, coverUrl }) {
     coverUrl: coverUrl || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
     duration: 0,
     createdAt: new Date().toISOString(),
-  };
-  writeStore(MUSIC_FILE, sortByCreated([item, ...items]));
-  return item;
+  });
 }
 
-function updateMusic(id, { title, artist, album, youtubeId, coverUrl }) {
-  const items = readStore(MUSIC_FILE);
-  const index = items.findIndex((item) => item.id === id);
-  if (index === -1) return null;
-  const updated = {
-    ...items[index],
+async function updateMusic(id, { title, artist, album, youtubeId, coverUrl }) {
+  const existing = (await store.list('music')).find((item) => item.id === id);
+  if (!existing) return null;
+  return store.patch('music', id, {
     title,
     artist,
     album,
     youtubeId,
     youtubeUrl: `https://music.youtube.com/watch?v=${youtubeId}`,
-    coverUrl: coverUrl || items[index].coverUrl || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
-    updatedAt: new Date().toISOString(),
-  };
-  const next = [...items];
-  next[index] = updated;
-  writeStore(MUSIC_FILE, sortByCreated(next));
-  return updated;
-}
-
-function deleteFromStore(file, id) {
-  const items = readStore(file);
-  if (!items.some((item) => item.id === id)) return false;
-  writeStore(
-    file,
-    items.filter((item) => item.id !== id)
-  );
-  return true;
+    coverUrl: coverUrl || existing.coverUrl || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -742,7 +647,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'list') {
-    const notifications = sortNotifications(readNotifications()).slice(0, 5);
+    const notifications = sortNotifications(await readNotifications()).slice(0, 5);
     const body = notifications.length
       ? notifications
           .map((item) => `• [${item.category}] ${item.title} (${item.id})`)
@@ -753,7 +658,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'news_list') {
-    const articles = sortNews(readNews()).slice(0, 5);
+    const articles = sortNews(await readNews()).slice(0, 5);
     const body = articles.length
       ? articles
           .map((item) => `• [${item.category}] ${item.title} (${item.id})`)
@@ -764,7 +669,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'portfolio_list') {
-    const projects = sortByCreated(readStore(PORTFOLIO_FILE)).slice(0, 5);
+    const projects = sortByCreated(await store.list('portfolio')).slice(0, 5);
     const body = projects.length
       ? projects
           .map((item) => `• ${item.title} (${item.year || '-'}) (${item.id})`)
@@ -775,7 +680,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'product_list') {
-    const products = sortByCreated(readStore(PRODUCTS_FILE)).slice(0, 5);
+    const products = sortByCreated(await store.list('products')).slice(0, 5);
     const body = products.length
       ? products
           .map((item) => `• [${item.category}] ${item.name} — ${item.price} (${item.id})`)
@@ -786,7 +691,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'music_list') {
-    const tracks = sortByCreated(readStore(MUSIC_FILE)).slice(0, 5);
+    const tracks = sortByCreated(await store.list('music')).slice(0, 5);
     const body = tracks.length
       ? tracks
           .map((item) => `• ${item.title} — ${item.artist} (${item.id})`)
@@ -802,7 +707,10 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
       await sendTelegramReply(chatId, 'Berita hanya mendukung gambar sebagai cover. Kirim foto, bukan video.');
       return;
     }
-    const article = createNews({ ...command, coverImage: media?.url || '' });
+    const article = await store.insert(
+      'news',
+      createNews({ ...command, coverImage: media?.url || '' })
+    );
     await sendTelegramReply(
       chatId,
       `Berita tersimpan di aplikasi Berita.\n[${article.category}] ${article.title}\nID: ${article.id}`
@@ -827,7 +735,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
       );
       return;
     }
-    const project = createPortfolio({
+    const project = await createPortfolio({
       ...command,
       year: command.year || String(new Date().getFullYear()),
       mediaUrl,
@@ -850,7 +758,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
       );
       return;
     }
-    const product = createProduct({
+    const product = await createProduct({
       ...command,
       mediaUrl,
       mediaKind: media?.kind || mediaKindFromUrl(mediaUrl),
@@ -864,7 +772,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'music_publish') {
     const media = await saveTelegramMedia(message);
-    const track = createMusic({ ...command, coverUrl: media?.url || '' });
+    const track = await createMusic({ ...command, coverUrl: media?.url || '' });
     await sendTelegramReply(
       chatId,
       `Musik tersimpan di aplikasi Music.\n${track.title} — ${track.artist}\nYouTube ID: ${track.youtubeId}\nID: ${track.id}`
@@ -874,7 +782,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'portfolio_update') {
     const media = await saveTelegramMedia(message);
-    const project = updatePortfolio(command.id, {
+    const project = await updatePortfolio(command.id, {
       ...command,
       year: command.year || String(new Date().getFullYear()),
       mediaUrl: media?.url || command.mediaHint || '',
@@ -890,7 +798,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'product_update') {
     const media = await saveTelegramMedia(message);
-    const product = updateProduct(command.id, {
+    const product = await updateProduct(command.id, {
       ...command,
       mediaUrl: media?.url || command.mediaHint || '',
       mediaKind: media?.kind || mediaKindFromUrl(command.mediaHint || ''),
@@ -908,7 +816,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'music_update') {
     const media = await saveTelegramMedia(message);
-    const track = updateMusic(command.id, { ...command, coverUrl: media?.url || '' });
+    const track = await updateMusic(command.id, { ...command, coverUrl: media?.url || '' });
     if (!track) {
       await sendTelegramReply(chatId, `Musik ${command.id} tidak ditemukan.`);
       return;
@@ -921,7 +829,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'portfolio_delete') {
-    if (!deleteFromStore(PORTFOLIO_FILE, command.id)) {
+    if (!(await store.remove('portfolio', command.id))) {
       await sendTelegramReply(chatId, `Portofolio ${command.id} tidak ditemukan.`);
       return;
     }
@@ -930,7 +838,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'product_delete') {
-    if (!deleteFromStore(PRODUCTS_FILE, command.id)) {
+    if (!(await store.remove('products', command.id))) {
       await sendTelegramReply(chatId, `Produk ${command.id} tidak ditemukan.`);
       return;
     }
@@ -939,7 +847,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'music_delete') {
-    if (!deleteFromStore(MUSIC_FILE, command.id)) {
+    if (!(await store.remove('music', command.id))) {
       await sendTelegramReply(chatId, `Musik ${command.id} tidak ditemukan.`);
       return;
     }
@@ -994,7 +902,7 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
 
   if (command.type === 'news_update') {
     const media = await saveTelegramMedia(message);
-    const article = updateNews(command.id, {
+    const article = await updateNews(command.id, {
       ...command,
       ...(media ? { coverImage: media.url } : {}),
     });
@@ -1010,12 +918,10 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'news_delete') {
-    const articles = readNews();
-    if (!articles.some((item) => item.id === command.id)) {
+    if (!(await store.remove('news', command.id))) {
       await sendTelegramReply(chatId, `Berita ${command.id} tidak ditemukan.`);
       return;
     }
-    writeNews(articles.filter((item) => item.id !== command.id));
     await sendTelegramReply(chatId, `Berita ${command.id} dihapus.`);
     return;
   }
@@ -1037,19 +943,16 @@ async function handleAdminMessage({ chatId, userId, text, message }) {
   }
 
   if (command.type === 'delete') {
-    const notifications = readNotifications();
-    const exists = notifications.some((item) => item.id === command.id);
-    if (!exists) {
+    if (!(await store.remove('notifications', command.id))) {
       await sendTelegramReply(chatId, `Notifikasi ${command.id} tidak ditemukan.`);
       return;
     }
-    writeNotifications(notifications.filter((item) => item.id !== command.id));
     await sendTelegramReply(chatId, `Notifikasi ${command.id} dihapus.`);
     return;
   }
 
   if (command.type === 'publish') {
-    const notification = createNotification(command);
+    const notification = await createNotification(command);
     await sendTelegramReply(
       chatId,
       `Tersimpan: [${notification.category}] ${notification.title}\nID: ${notification.id}`
@@ -1144,7 +1047,7 @@ function sendJson(res, status, payload) {
 /* Server                                                              */
 /* ------------------------------------------------------------------ */
 
-const server = createServer((req, res) => {
+const server = createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
   if (req.method === 'OPTIONS') {
@@ -1155,30 +1058,40 @@ const server = createServer((req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/health') {
-    sendJson(res, 200, { ok: true, telegram: Boolean(BOT_TOKEN) });
+    sendJson(res, 200, {
+      ok: true,
+      telegram: Boolean(BOT_TOKEN),
+      storage: store.cloud ? 'supabase' : 'json',
+    });
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/api/notifications') {
-    res.setHeader('Cache-Control', 'no-store');
-    sendJson(res, 200, sortNotifications(readNotifications()));
-    return;
-  }
+  try {
+    if (req.method === 'GET' && url.pathname === '/api/notifications') {
+      res.setHeader('Cache-Control', 'no-store');
+      sendJson(res, 200, sortNotifications(await readNotifications()));
+      return;
+    }
 
-  if (req.method === 'GET' && url.pathname === '/api/news') {
-    res.setHeader('Cache-Control', 'no-store');
-    sendJson(res, 200, sortNews(readNews()));
-    return;
-  }
+    if (req.method === 'GET' && url.pathname === '/api/news') {
+      res.setHeader('Cache-Control', 'no-store');
+      sendJson(res, 200, sortNews(await readNews()));
+      return;
+    }
 
-  const storeRoutes = {
-    '/api/portfolio': PORTFOLIO_FILE,
-    '/api/products': PRODUCTS_FILE,
-    '/api/music': MUSIC_FILE,
-  };
-  if (req.method === 'GET' && storeRoutes[url.pathname]) {
-    res.setHeader('Cache-Control', 'no-store');
-    sendJson(res, 200, sortByCreated(readStore(storeRoutes[url.pathname])));
+    const storeRoutes = {
+      '/api/portfolio': 'portfolio',
+      '/api/products': 'products',
+      '/api/music': 'music',
+    };
+    if (req.method === 'GET' && storeRoutes[url.pathname]) {
+      res.setHeader('Cache-Control', 'no-store');
+      sendJson(res, 200, sortByCreated(await store.list(storeRoutes[url.pathname])));
+      return;
+    }
+  } catch (error) {
+    console.error('[server] gagal membaca data:', error.message);
+    sendJson(res, 500, { error: 'gagal membaca data' });
     return;
   }
 
@@ -1208,12 +1121,11 @@ const server = createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`[server] listening on http://localhost:${PORT}`);
-  console.log(`[server] notifications file: ${DATA_FILE}`);
-  console.log(`[server] news file: ${NEWS_FILE}`);
-  console.log(`[server] portfolio file: ${PORTFOLIO_FILE}`);
-  console.log(`[server] products file: ${PRODUCTS_FILE}`);
-  console.log(`[server] music file: ${MUSIC_FILE}`);
+  console.log(`[server] storage: ${store.cloud ? 'Supabase' : 'file JSON'}`);
   console.log(`[server] media dir: ${MEDIA_DIR}`);
+  if (!store.cloud) {
+    console.warn('[server] SUPABASE_URL / SUPABASE_SERVICE_KEY kosong – data ditulis ke file JSON');
+  }
   if (!BOT_TOKEN) {
     console.warn('[server] TELEGRAM_BOT_TOKEN is not set – bot polling is disabled');
   }

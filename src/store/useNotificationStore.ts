@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { hasSupabase, selectContent } from '../lib/supabaseContent';
 
 export type NotificationCategory = 'announcement' | 'promo' | 'news';
 
@@ -127,26 +128,35 @@ export const useNotificationStore = create<NotificationStore>((set) => ({
   notifications: readStoredNotifications(),
   dismissedIds: readDismissedIds(),
   isManagerOpen: false,
-  isServerMode: Boolean(API_BASE),
+  isServerMode: Boolean(API_BASE) || hasSupabase,
 
   hydrateFromServer: async () => {
-    if (!API_BASE) return;
-    try {
-      const response = await fetch(`${API_BASE}/api/notifications?_=${Date.now()}`, {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-      });
-      if (!response.ok) return;
-      const payload = await response.json();
-      const items = Array.isArray(payload) ? payload : payload?.notifications;
-      if (!Array.isArray(items)) return;
-      const notifications = items.filter(isAppNotification).sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-      set({ notifications });
-    } catch {
-      /* offline / unreachable – keep local fallback */
+    let items: unknown[] = [];
+
+    // Supabase dulu, lalu bot API sebagai cadangan.
+    if (hasSupabase) items = await selectContent('notifications');
+
+    if (!items.length && API_BASE) {
+      try {
+        const response = await fetch(`${API_BASE}/api/notifications?_=${Date.now()}`, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          const payload = await response.json();
+          const list = Array.isArray(payload) ? payload : payload?.notifications;
+          if (Array.isArray(list)) items = list;
+        }
+      } catch {
+        /* offline / unreachable – keep local fallback */
+      }
     }
+
+    if (!items.length) return;
+    const notifications = items
+      .filter(isAppNotification)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    set({ notifications });
   },
 
   addNotification: (draft) =>

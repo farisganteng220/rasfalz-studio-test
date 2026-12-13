@@ -41,9 +41,12 @@ export interface DeviceStoreState {
   weatherCondition: string;
   weatherHumidity: number;
 
-  // Wallpaper
-  wallpaper: 'umbrella' | 'dark' | 'matrix';
-  setWallpaper: (wp: 'umbrella' | 'dark' | 'matrix') => void;
+  // Wallpaper ('default' = the built-in Nothing pattern)
+  wallpaper: string;
+  setWallpaper: (wp: string) => void;
+  resetWallpaper: () => void;
+  isWallpaperSheetOpen: boolean;
+  setWallpaperSheetOpen: (open: boolean) => void;
 
   // UI Edit Mode (Wiggle)
   isEditMode: boolean;
@@ -74,6 +77,26 @@ export interface DeviceStoreState {
   // Audio / Haptic Click
   playHapticClick: () => void;
 }
+
+// Mobile wallpaper persistence
+export const MOBILE_DEFAULT_WALLPAPER = 'default';
+export const MOBILE_WALLPAPER_KEY = 'rasfalz_mobile_wallpaper';
+
+const readMobileWallpaper = (): string => {
+  try {
+    return localStorage.getItem(MOBILE_WALLPAPER_KEY) || MOBILE_DEFAULT_WALLPAPER;
+  } catch {
+    return MOBILE_DEFAULT_WALLPAPER;
+  }
+};
+
+const writeMobileWallpaper = (wp: string) => {
+  try {
+    localStorage.setItem(MOBILE_WALLPAPER_KEY, wp);
+  } catch {
+    // Storage blocked
+  }
+};
 
 // Web Audio subtle mechanical click - disabled per user request
 export const triggerMechanicalClick = () => {
@@ -159,8 +182,17 @@ export const useDeviceStore = create<DeviceStoreState>((set, get) => ({
   weatherCondition: 'MCLOUDY',
   weatherHumidity: 86,
 
-  wallpaper: 'umbrella',
-  setWallpaper: (wp) => set({ wallpaper: wp }),
+  wallpaper: readMobileWallpaper(),
+  setWallpaper: (wp) => {
+    writeMobileWallpaper(wp);
+    set({ wallpaper: wp });
+  },
+  resetWallpaper: () => {
+    writeMobileWallpaper(MOBILE_DEFAULT_WALLPAPER);
+    set({ wallpaper: MOBILE_DEFAULT_WALLPAPER });
+  },
+  isWallpaperSheetOpen: false,
+  setWallpaperSheetOpen: (open) => set({ isWallpaperSheetOpen: open }),
 
   isEditMode: false,
   setEditMode: (edit) => {

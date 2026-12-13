@@ -21,6 +21,7 @@ import { NothingStatusBar } from './components/NothingStatusBar';
 import { NothingAppDrawer } from './components/NothingAppDrawer';
 import { MobileHome } from './components/mobile/MobileHome';
 import { MobileAppDrawer } from './components/mobile/MobileAppDrawer';
+import { MobileWallpaperSheet } from './components/mobile/WallpaperSheet';
 import { QuickSettings as MobileQuickSettings } from './components/mobile/quicksettings/QuickSettings';
 import { NothingModalSheets } from './components/NothingModalSheets';
 import { NothingAppShell } from './components/NothingAppShell';
@@ -452,6 +453,7 @@ const MobileNothingContainer: React.FC = () => {
       </Routes>
       </ErrorBoundary>
       <MobileQuickSettings />
+      <MobileWallpaperSheet />
       <MobileAppDrawer />
       <NotificationManager />
     </PhoneShell>

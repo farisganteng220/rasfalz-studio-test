@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  ChevronRight,
   Wifi,
   WifiOff,
   Battery,
@@ -16,16 +17,17 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../../i18n';
 
-import { useDeviceStore } from '../../../store/useDeviceStore';
+import { useDeviceStore, MOBILE_DEFAULT_WALLPAPER } from '../../../store/useDeviceStore';
 import { useSettingsStore, applySettingsToDOM } from '../../../store/useSettingsStore';
 import { useNotificationStore } from '../../../store/useNotificationStore';
 import { formatNotificationTime } from '../../../utils/notificationTime';
 
 import { QSTile } from './QSTile';
-import { AccessibilityTile } from './AccessibilityTile';
 import { VolumeSlider } from './VolumeSlider';
 import { MediaCard } from './MediaCard';
 import { QSFooter } from './QSFooter';
+import { getMobileWallpapers } from '../home/MobileWallpaper';
+import { WallpaperPattern } from '../home/WallpaperPattern';
 
 export const QuickSettings = () => {
   const {
@@ -39,12 +41,24 @@ export const QuickSettings = () => {
     networkType,
     effectiveConnectionType,
     playHapticClick,
+    wallpaper,
+    setWallpaperSheetOpen,
   } = useDeviceStore();
 
   const { t, language } = useTranslation();
   const settings = useSettingsStore();
   const { theme, setTheme } = useSettingsStore();
   const navigate = useNavigate();
+
+  const wallpaperItem = getMobileWallpapers().find((w) => w.id === wallpaper);
+  const wallpaperName = wallpaperItem?.name || t('wallpaper_switcher.default');
+  const isDefaultWallpaper = !wallpaperItem || wallpaper === MOBILE_DEFAULT_WALLPAPER;
+
+  const openWallpaperSheet = () => {
+    playHapticClick?.();
+    setNotificationShadeOpen(false);
+    setWallpaperSheetOpen(true);
+  };
 
   const { notifications, dismissedIds, dismiss, dismissAll, openManager, isServerMode, hydrateFromServer } = useNotificationStore();
   const activeNotifications = notifications.filter((item) => !dismissedIds.includes(item.id));
@@ -260,10 +274,36 @@ export const QuickSettings = () => {
               />
             </div>
 
-            {/* 3. TILE AKSESIBILITAS (Pill penuh lebar, 64px) */}
-            <div className="w-full">
-              <AccessibilityTile onOpenFullSettings={handleOpenSettingsApp} />
-            </div>
+            {/* 3. GANTI WALLPAPER (Baris ringkas: pratinjau + nama + panah) */}
+            <button
+              type="button"
+              onClick={openWallpaperSheet}
+              aria-label={`${t('wallpaper_switcher.title')}: ${wallpaperName}`}
+              className="w-full h-[56px] rounded-[16px] px-2.5 flex items-center gap-3 border border-black/[0.04] dark:border-white/[0.06] bg-neutral-100 dark:bg-white/[0.05] hover:bg-neutral-200/70 dark:hover:bg-white/[0.08] active:scale-[0.995] transition-all duration-200 text-left select-none"
+            >
+              <span className="w-9 h-9 rounded-[10px] overflow-hidden relative shrink-0 border border-black/10 dark:border-white/10 bg-[#F4F4F6] dark:bg-[#000000]">
+                {isDefaultWallpaper ? (
+                  <WallpaperPattern opacity={0.4} />
+                ) : (
+                  <img
+                    src={wallpaperItem.thumbnail || wallpaperItem.url}
+                    alt=""
+                    className="w-full h-full object-cover object-center"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+              </span>
+              <span className="flex flex-col items-start min-w-0 flex-1 leading-tight">
+                <span className="text-[12.5px] font-medium tracking-tight truncate text-[#121312] dark:text-[#EEF1EE]">
+                  {t('wallpaper_switcher.title')}
+                </span>
+                <span className="text-[10.5px] truncate mt-0.5 text-[#121312]/45 dark:text-[#EEF1EE]/45">
+                  {wallpaperName}
+                </span>
+              </span>
+              <ChevronRight size={15} strokeWidth={2} className="shrink-0 text-[#121312]/35 dark:text-[#EEF1EE]/35" />
+            </button>
 
             {/* 4. SLIDER KONTROL SUARA (Volume, 52px, track terisi) */}
             <div className="w-full">

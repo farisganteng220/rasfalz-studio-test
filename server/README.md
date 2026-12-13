@@ -131,6 +131,24 @@ VITE_CONTENT_API=https://bot-anda.up.railway.app
 
 `VITE_CONTENT_API` opsional — jika kosong, semua aplikasi memakai `VITE_NOTIFICATIONS_API`. Keduanya dipakai oleh Berita, Portfolio, Shop, dan Music.
 
+## Supabase sebagai database
+
+Supabase dipakai sebagai database utama. Alurnya:
+
+```
+Admin Telegram → bot Railway → Supabase (service key)
+                                    ↓
+                     Website Vercel (anon key, baca publik)
+```
+
+1. Jalankan `supabase/schema.sql` di **Supabase → SQL Editor**. File ini membuat tabel `articles`, `products`, `projects`, `music`, `notifications` dan policy baca publik. Aman dijalankan ulang.
+2. Di Railway, tambah variabel `SUPABASE_URL` dan `SUPABASE_SERVICE_KEY` (service role key), lalu redeploy. Cek `https://<domain>/health` → `"storage":"supabase"`.
+3. Di Vercel, `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` harus ada saat build. Keduanya ditanam saat build, jadi lakukan redeploy setelah diubah.
+
+Kalau `SUPABASE_URL`/`SUPABASE_SERVICE_KEY` kosong, bot kembali menulis ke file JSON. Endpoint `GET /api/news`, `/api/portfolio`, `/api/products`, `/api/music`, `/api/notifications` tetap tersedia dan membaca sumber yang sama.
+
+Jangan jalankan bot lokal saat bot Railway hidup: dua proses polling memicu `Conflict: terminated by other getUpdates request`.
+
 ## Perintah Telegram
 
 Kirim dari akun yang terdaftar di `ADMIN_TELEGRAM_IDS`.
