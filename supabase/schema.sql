@@ -79,6 +79,12 @@ alter table projects add column if not exists description text not null default 
 alter table projects add column if not exists video_url text not null default '';
 alter table projects add column if not exists media_type text not null default 'image';
 
+-- Izin tabel. Tanpa ini muncul "permission denied for table ..."
+-- meskipun kunci service_role sudah benar.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on articles, products, projects, music, notifications to anon, authenticated;
+grant all privileges on articles, products, projects, music, notifications to service_role;
+
 alter table articles enable row level security;
 alter table products enable row level security;
 alter table projects enable row level security;
